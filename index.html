@@ -2,317 +2,467 @@
 <html lang="ru">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+    <meta name="theme-color" content="#000000">
     <title>Расписание</title>
     <script src="https://telegram.org/js/telegram-web-app.js"></script>
     <style>
         :root {
-            --bg: var(--tg-theme-bg-color, #ffffff);
-            --text: var(--tg-theme-text-color, #000000);
-            --hint: var(--tg-theme-hint-color, #999999);
-            --button: var(--tg-theme-button-color, #2481cc);
-            --button-text: var(--tg-theme-button-text-color, #ffffff);
-            --card-bg: var(--tg-theme-secondary-bg-color, #f1f1f1);
-            --green: #2ecc71;
+            --bg-base: #000000;
+            --surface: #151517;
+            --surface-hover: #1D1D20;
+            --text-primary: #FFFFFF;
+            --text-secondary: #A1A1A6;
+            --text-tertiary: #6E6E73;
+            --accent-blue: #0A84FF;
+            --accent-green: #30D158;
+            --radius-xl: 28px;
+            --radius-lg: 18px;
+            --radius-md: 12px;
+            --font-main: -apple-system, BlinkMacSystemFont, "SF Pro Display", "Inter", sans-serif;
+            --font-mono: "SF Mono", "Roboto Mono", monospace;
+            --scroll-thumb: rgba(255, 255, 255, 0.2);
         }
-        * { box-sizing: border-box; }
+        @media (prefers-color-scheme: light) {
+            :root {
+                --bg-base: #F5F5F7;
+                --surface: #FFFFFF;
+                --surface-hover: #F2F2F7;
+                --text-primary: #1D1D1F;
+                --text-secondary: #86868B;
+                --text-tertiary: #AEAEB2;
+                --scroll-thumb: rgba(0, 0, 0, 0.2);
+            }
+        }
+        * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
         body {
             margin: 0;
-            padding: 16px;
-            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
-            background: var(--bg);
-            color: var(--text);
-            transition: background 0.2s, color 0.2s;
+            padding: 20px 20px 80px 20px;
+            font-family: var(--font-main);
+            background-color: var(--bg-base);
+            color: var(--text-primary);
+            min-height: 100vh;
+            overflow-x: hidden;
+            -webkit-font-smoothing: antialiased;
+            scrollbar-width: thin;
+            scrollbar-color: var(--scroll-thumb) transparent;
         }
-        h1 { font-size: 20px; margin: 0 0 12px; }
-        .status {
-            padding: 12px;
-            border-radius: 12px;
-            background: var(--card-bg);
-            margin-bottom: 16px;
-            font-size: 15px;
-            font-weight: 500;
-            min-height: 44px;
-            display: flex;
-            align-items: center;
+        body::-webkit-scrollbar { width: 4px; }
+        body::-webkit-scrollbar-track { background: transparent; }
+        body::-webkit-scrollbar-thumb { background: var(--scroll-thumb); border-radius: 4px; }
+
+        .ambient-bg {
+            position: fixed; top: 0; left: 0; width: 100%; height: 100%;
+            z-index: 0; pointer-events: none; overflow: hidden;
         }
-        .groups {
-            display: flex;
-            gap: 8px;
-            flex-wrap: wrap;
-            margin-bottom: 16px;
+        .ambient-blob {
+            position: absolute; width: 80vw; height: 80vw;
+            border-radius: 50%; filter: blur(120px); opacity: 0.15;
+            animation: slowDrift 20s infinite alternate ease-in-out;
         }
+        .blob-blue { top: -10%; left: -10%; background: var(--accent-blue); }
+        .blob-green { bottom: -10%; right: -10%; background: var(--accent-green); animation-delay: -10s; }
+        @media (prefers-color-scheme: light) { .ambient-blob { opacity: 0.25; } }
+        @keyframes slowDrift {
+            0% { transform: translate(0, 0) scale(1); }
+            100% { transform: translate(5%, 5%) scale(1.1); }
+        }
+
+        .app-content { position: relative; z-index: 1; }
+
+        .header {
+            position: sticky; top: 0; z-index: 10;
+            background: rgba(0, 0, 0, 0.75);
+            backdrop-filter: blur(20px) saturate(180%);
+            -webkit-backdrop-filter: blur(20px) saturate(180%);
+            padding: 16px 0; margin: -20px -20px 20px -20px;
+            padding-left: 20px; padding-right: 20px;
+            display: flex; justify-content: space-between; align-items: flex-end;
+            border-bottom: 0.5px solid rgba(255, 255, 255, 0.05);
+        }
+        @media (prefers-color-scheme: light) {
+            .header { background: rgba(245, 245, 247, 0.8); border-bottom: 0.5px solid rgba(0, 0, 0, 0.05); }
+        }
+        .header h1 {
+            font-size: 32px; font-weight: 800; margin: 0;
+            letter-spacing: -1.2px; line-height: 1;
+        }
+        .date-chip {
+            font-size: 14px; font-weight: 600; color: var(--text-secondary);
+            background: var(--surface); padding: 6px 12px;
+            border-radius: 100px; border: 1px solid var(--surface-hover);
+        }
+
+        .hud-status {
+            background: var(--surface); border-radius: var(--radius-xl);
+            padding: 24px; margin-bottom: 24px; position: relative;
+            overflow: hidden; box-shadow: 0 10px 30px -10px rgba(0,0,0,0.3);
+            border: 1px solid var(--surface-hover);
+            transition: all 0.4s cubic-bezier(0.16, 1, 0.3, 1);
+            animation: slideDown 0.6s cubic-bezier(0.16, 1, 0.3, 1) 0.1s forwards;
+            opacity: 0; transform: translateY(-20px);
+        }
+        .hud-status.is-active {
+            border-color: rgba(48, 209, 88, 0.4);
+            box-shadow: 0 0 30px rgba(48, 209, 88, 0.1);
+        }
+        .hud-content {
+            display: flex; justify-content: space-between; align-items: center;
+            position: relative; z-index: 2;
+        }
+        .hud-left { flex: 1; padding-right: 16px; }
+        .hud-label {
+            font-size: 12px; text-transform: uppercase; font-weight: 800;
+            letter-spacing: 1px; color: var(--text-secondary);
+            margin-bottom: 8px; display: flex; align-items: center; gap: 8px;
+        }
+        .hud-dot {
+            width: 8px; height: 8px; border-radius: 50%;
+            background: var(--text-tertiary); transition: all 0.3s ease;
+        }
+        .is-active .hud-dot {
+            background: var(--accent-green);
+            box-shadow: 0 0 10px var(--accent-green);
+            animation: pulse 1.5s infinite;
+        }
+        @keyframes pulse { 0%, 100% { opacity: 1; } 50% { opacity: 0.4; } }
+        .hud-title {
+            font-size: 20px; font-weight: 700; line-height: 1.25;
+            margin-bottom: 4px; letter-spacing: -0.4px;
+        }
+        .hud-subtitle { font-size: 15px; font-weight: 500; color: var(--text-secondary); }
+        .hud-timer {
+            font-family: var(--font-mono); font-size: 32px; font-weight: 700;
+            color: var(--text-primary); letter-spacing: -1px; text-align: right;
+            white-space: nowrap; font-variant-numeric: tabular-nums;
+            transition: color 0.3s ease;
+        }
+        .is-active .hud-timer { color: var(--accent-green); }
+
+        .controls {
+            display: flex; flex-direction: column; gap: 16px; margin-bottom: 28px;
+            animation: slideDown 0.6s cubic-bezier(0.16, 1, 0.3, 1) 0.2s forwards;
+            opacity: 0; transform: translateY(-20px);
+        }
+        .groups-scroll {
+            display: flex; gap: 10px; overflow-x: auto;
+            margin: 0 -20px; padding: 0 20px; scrollbar-width: none;
+        }
+        .groups-scroll::-webkit-scrollbar { display: none; }
         .group-btn {
-            flex: 1 1 auto;
-            padding: 10px 14px;
-            border: none;
-            border-radius: 10px;
-            background: var(--card-bg);
-            color: var(--text);
-            font-size: 14px;
-            cursor: pointer;
-            transition: background 0.15s;
+            padding: 12px 20px; border-radius: 100px;
+            border: 1px solid var(--surface-hover); background: var(--surface);
+            color: var(--text-secondary); font-size: 15px; font-weight: 600;
+            white-space: nowrap; cursor: pointer;
+            transition: all 0.2s cubic-bezier(0.16, 1, 0.3, 1);
         }
+        .group-btn:active { transform: scale(0.95); }
         .group-btn.active {
-            background: var(--button);
-            color: var(--button-text);
+            background: var(--text-primary); color: var(--bg-base);
+            border-color: var(--text-primary); transform: scale(1.02);
+            box-shadow: 0 4px 15px rgba(255,255,255,0.1);
         }
-        .toggle {
-            display: flex;
-            gap: 8px;
+        .day-toggle {
+            display: flex; background: var(--surface); border-radius: var(--radius-md);
+            padding: 4px; border: 1px solid var(--surface-hover);
+        }
+        .day-btn {
+            flex: 1; padding: 12px; border: none; background: transparent;
+            color: var(--text-secondary); font-size: 15px; font-weight: 600;
+            border-radius: 10px; cursor: pointer; transition: all 0.2s ease;
+        }
+        .day-btn:active { transform: scale(0.98); }
+        .day-btn.active {
+            background: var(--surface-hover); color: var(--text-primary);
+            box-shadow: 0 2px 8px rgba(0,0,0,0.05);
+        }
+
+        .schedule-list { display: flex; flex-direction: column; gap: 12px; }
+        .lesson-card {
+            background: var(--surface); border-radius: var(--radius-xl);
+            padding: 20px 24px; position: relative;
+            transition: all 0.3s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+            animation: slideUp 0.5s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+            opacity: 0; transform: translateY(20px); border: 1px solid transparent;
+        }
+        .lesson-card.is-passed {
+            opacity: 0.4; filter: grayscale(0.8); transform: scale(0.98);
+        }
+        .lesson-card.is-current {
+            border-color: rgba(48, 209, 88, 0.3);
+            background: rgba(48, 209, 88, 0.03); transform: scale(1.01);
+        }
+        .lesson-card.is-current::before {
+            content: ''; position: absolute; top: 20px; bottom: 20px; left: 0;
+            width: 4px; background: var(--accent-green); border-radius: 0 4px 4px 0;
+        }
+        .card-top {
+            display: flex; justify-content: space-between; align-items: center;
             margin-bottom: 16px;
         }
-        .toggle button {
-            flex: 1;
-            padding: 10px;
-            border: none;
-            border-radius: 10px;
-            background: var(--card-bg);
-            color: var(--text);
-            font-size: 15px;
-            cursor: pointer;
+        .time-block { display: flex; align-items: baseline; gap: 6px; }
+        .time-start {
+            font-size: 24px; font-weight: 800; letter-spacing: -0.5px;
+            color: var(--text-primary); font-variant-numeric: tabular-nums;
         }
-        .toggle button.active {
-            background: var(--button);
-            color: var(--button-text);
+        .time-end { font-size: 15px; font-weight: 500; color: var(--text-tertiary); }
+        .pair-badge {
+            font-size: 12px; font-weight: 700; text-transform: uppercase;
+            letter-spacing: 0.5px; color: var(--text-secondary);
         }
-        .cards { display: flex; flex-direction: column; gap: 12px; }
-        .card {
-            padding: 14px;
-            border-radius: 14px;
-            background: var(--card-bg);
-            transition: opacity 0.2s, box-shadow 0.2s;
+        .card-subject {
+            font-size: 19px; font-weight: 600; line-height: 1.35;
+            margin-bottom: 18px; color: var(--text-primary); letter-spacing: -0.2px;
         }
-        .card.passed { opacity: 0.4; }
-        .card.current { box-shadow: 0 0 0 2px var(--green); }
-        .card .num {
-            font-size: 12px;
-            color: var(--hint);
-            margin-bottom: 4px;
+        .card-details { display: flex; flex-direction: column; gap: 8px; }
+        .detail-row {
+            display: flex; align-items: center; gap: 8px; font-size: 14px;
+            font-weight: 500; color: var(--text-secondary);
         }
-        .card .subject {
-            font-size: 16px;
-            font-weight: 600;
-            margin-bottom: 6px;
+        .detail-icon {
+            display: flex; align-items: center; justify-content: center;
+            width: 28px; height: 28px; background: var(--surface-hover);
+            border-radius: 8px; color: var(--text-secondary);
         }
-        .card .meta {
-            font-size: 14px;
-            color: var(--hint);
-            line-height: 1.5;
+        .detail-icon svg { width: 14px; height: 14px; fill: currentColor; }
+        .halves-container {
+            margin-top: 16px; padding-top: 16px;
+            border-top: 1px dashed var(--surface-hover);
+            display: flex; gap: 20px;
         }
-        .empty { text-align: center; color: var(--hint); padding: 32px 0; }
+        .half-item { display: flex; flex-direction: column; gap: 2px; }
+        .half-label {
+            font-size: 11px; font-weight: 700; text-transform: uppercase;
+            color: var(--text-tertiary);
+        }
+        .half-time {
+            font-size: 14px; font-weight: 600; color: var(--text-secondary);
+            font-family: var(--font-mono);
+        }
+        .empty-state {
+            text-align: center; padding: 40px; background: var(--surface);
+            border-radius: var(--radius-xl); color: var(--text-secondary);
+            font-size: 16px; font-weight: 500; border: 1px dashed var(--text-tertiary);
+        }
+        @keyframes slideDown { to { opacity: 1; transform: translateY(0); } }
+        @keyframes slideUp {
+            0% { opacity: 0; transform: translateY(20px) scale(0.98); }
+            100% { opacity: 1; transform: translateY(0) scale(1); }
+        }
     </style>
 </head>
 <body>
-
-<h1>📅 Расписание</h1>
-<div class="status" id="status">Загрузка…</div>
-
-<div class="groups" id="groups"></div>
-
-<div class="toggle">
-    <button data-day="today" class="active" onclick="switchDay('today')">Сегодня</button>
-    <button data-day="tomorrow" onclick="switchDay('tomorrow')">Завтра</button>
-</div>
-
-<div class="cards" id="cards"></div>
-
-<script>
-    const tg = window.Telegram?.WebApp;
-    if (tg) {
-        tg.ready();
-        tg.expand();
-    }
-
-    let schedule = {};
-    let currentGroup = null;
-    let currentDay = 'today'; // 'today' | 'tomorrow'
-    let allCards = []; // для быстрого обновления статусов
-
-    const WEEKDAYS_RU = ['Понедельник','Вторник','Среда','Четверг','Пятница','Суббота','Воскресенье'];
-
-    async function loadSchedule() {
-        const res = await fetch('schedule.json');
-        schedule = await res.json();
-
-        const groupsDiv = document.getElementById('groups');
-        groupsDiv.innerHTML = '';
-        Object.keys(schedule).forEach((g, i) => {
-            const btn = document.createElement('button');
-            btn.className = 'group-btn' + (i === 0 ? ' active' : '');
-            btn.textContent = g;
-            btn.onclick = () => {
-                document.querySelectorAll('.group-btn').forEach(b => b.classList.remove('active'));
-                btn.classList.add('active');
-                currentGroup = g;
-                renderCards();
-                updateStatus();
-            };
-            groupsDiv.appendChild(btn);
-            if (i === 0) currentGroup = g;
-        });
-
-        renderCards();
-        updateStatus();
-    }
-
-    function getDayKey(offset) {
-        const d = new Date();
-        d.setDate(d.getDate() + offset);
-        return WEEKDAYS_RU[d.getDay() === 0 ? 6 : d.getDay() - 1];
-    }
-
-    function getPairsFor(group, dayOffset) {
-        const dayKey = getDayKey(dayOffset);
-        return (schedule[group] && schedule[group][dayKey]) || [];
-    }
-
-    function parseTime(str) {
-        // "09:00" -> Date на сегодня
-        const [h, m] = str.split(':').map(Number);
-        const d = new Date();
-        d.setHours(h, m, 0, 0);
-        return d;
-    }
-
-    function formatPair(pair, index) {
-        let timeStr = `${pair.start}–${pair.end}`;
-        let halves = '';
-        if (pair.half1_start) {
-            halves = `1-я: ${pair.half1_start}–${pair.half1_end} · 2-я: ${pair.half2_start}–${pair.half2_end}`;
-        }
-        return { timeStr, halves };
-    }
-
-    function renderCards() {
-        const container = document.getElementById('cards');
-        const dayOffset = currentDay === 'today' ? 0 : 1;
-        const pairs = getPairsFor(currentGroup, dayOffset);
-        container.innerHTML = '';
-        allCards = [];
-
-        if (!pairs.length) {
-            container.innerHTML = '<div class="empty">Пар нет 🎉</div>';
-            return;
-        }
-
-        pairs.forEach((pair, i) => {
-            const card = document.createElement('div');
-            card.className = 'card';
-            const { timeStr, halves } = formatPair(pair, i);
-            card.innerHTML = `
-                <div class="num">Пара ${i + 1}</div>
-                <div class="subject">${pair.subject}</div>
-                <div class="meta">
-                    ⏰ ${timeStr}<br>
-                    ${halves ? halves + '<br>' : ''}
-                    🚪 ${pair.room}
+    <div class="ambient-bg">
+        <div class="ambient-blob blob-blue"></div>
+        <div class="ambient-blob blob-green"></div>
+    </div>
+    <div class="app-content">
+        <header class="header">
+            <h1>Расписание</h1>
+            <div class="date-chip" id="date-chip"></div>
+        </header>
+        <div class="hud-status" id="hud">
+            <div class="hud-content">
+                <div class="hud-left">
+                    <div class="hud-label">
+                        <div class="hud-dot"></div>
+                        <span id="hud-label-text">СИСТЕМА</span>
+                    </div>
+                    <div class="hud-title" id="hud-title">Загрузка...</div>
+                    <div class="hud-subtitle" id="hud-subtitle">Синхронизация</div>
                 </div>
-            `;
-            container.appendChild(card);
-            allCards.push({ el: card, pair });
-        });
-        updateCardHighlights();
-    }
-
-    function updateCardHighlights() {
-        if (currentDay !== 'today') {
-            allCards.forEach(({ el }) => {
-                el.classList.remove('current', 'passed');
+                <div class="hud-timer" id="hud-timer"></div>
+            </div>
+        </div>
+        <div class="controls">
+            <div class="groups-scroll" id="groups-scroll"></div>
+            <div class="day-toggle">
+                <button class="day-btn active" data-day="today" onclick="switchDay('today')">Сегодня</button>
+                <button class="day-btn" data-day="tomorrow" onclick="switchDay('tomorrow')">Завтра</button>
+            </div>
+        </div>
+        <div class="schedule-list" id="schedule-list"></div>
+    </div>
+    <script>
+        const tg = window.Telegram?.WebApp;
+        if (tg) { tg.ready(); tg.expand(); if (tg.setHeaderColor) tg.setHeaderColor('#000000'); }
+        function vibrate(style = 'light') {
+            if (tg && tg.HapticFeedback) {
+                if (style === 'light') tg.HapticFeedback.impactOccurred('light');
+                if (style === 'medium') tg.HapticFeedback.impactOccurred('medium');
+            }
+        }
+        let schedule = {}; let currentGroup = null; let currentDay = 'today'; let activeCards = [];
+        const WEEKDAYS = ['Понедельник','Вторник','Среда','Четверг','Пятница','Суббота','Воскресенье'];
+        const MONTHS = ['янв', 'фев', 'мар', 'апр', 'мая', 'июн', 'июл', 'авг', 'сен', 'окт', 'ноя', 'дек'];
+        const now = new Date();
+        document.getElementById('date-chip').textContent = `${now.getDate()} ${MONTHS[now.getMonth()]}`;
+        async function init() {
+            try {
+                const res = await fetch('schedule.json');
+                schedule = await res.json();
+                renderGroups(); renderCards(); updateHUD();
+            } catch (e) {
+                console.error(e);
+                document.getElementById('hud-title').textContent = 'Ошибка';
+                document.getElementById('hud-subtitle').textContent = 'Не удалось загрузить данные';
+            }
+        }
+        function renderGroups() {
+            const container = document.getElementById('groups-scroll');
+            const groups = Object.keys(schedule);
+            groups.forEach((g, i) => {
+                const btn = document.createElement('button');
+                btn.className = `group-btn ${i === 0 ? 'active' : ''}`;
+                btn.textContent = g;
+                btn.onclick = () => {
+                    vibrate('light');
+                    document.querySelectorAll('.group-btn').forEach(b => b.classList.remove('active'));
+                    btn.classList.add('active');
+                    currentGroup = g; renderCards(); updateHUD();
+                };
+                container.appendChild(btn);
+                if (i === 0) currentGroup = g;
             });
-            return;
         }
-        const now = new Date();
-        allCards.forEach(({ el, pair }) => {
-            const start = parseTime(pair.start);
-            const end = parseTime(pair.end);
-            el.classList.remove('current', 'passed');
-            if (now >= start && now <= end) {
-                el.classList.add('current');
-            } else if (now > end) {
-                el.classList.add('passed');
+        function getDayName(offset) {
+            const d = new Date(); d.setDate(d.getDate() + offset);
+            return WEEKDAYS[d.getDay() === 0 ? 6 : d.getDay() - 1];
+        }
+        function getPairs() {
+            const dayName = getDayName(currentDay === 'today' ? 0 : 1);
+            return (schedule[currentGroup] && schedule[currentGroup][dayName]) || [];
+        }
+        function parseTime(str) {
+            const [h, m] = str.split(':').map(Number);
+            const d = new Date(); d.setHours(h, m, 0, 0); return d;
+        }
+        function renderCards() {
+            const container = document.getElementById('schedule-list');
+            container.innerHTML = ''; activeCards = [];
+            const pairs = getPairs();
+            if (pairs.length === 0) {
+                container.innerHTML = `<div class="empty-state">На ${currentDay === 'today' ? 'сегодня' : 'завтра'} пар нет. 🎉</div>`;
+                return;
             }
-        });
-    }
-
-    function updateStatus() {
-        const statusEl = document.getElementById('status');
-        if (!currentGroup) return;
-
-        const dayOffset = currentDay === 'today' ? 0 : 1;
-        const pairs = getPairsFor(currentGroup, dayOffset);
-        if (!pairs.length) {
-            statusEl.textContent = currentDay === 'today' ? 'На сегодня пар нет' : 'На завтра пар нет';
-            return;
+            pairs.forEach((pair, i) => {
+                const card = document.createElement('div');
+                card.className = 'lesson-card';
+                card.style.animationDelay = `${i * 0.04}s`;
+                const roomIcon = `<svg viewBox="0 0 24 24"><path d="M12 2C8.13 2 5 5.13 5 9c0 5.25 7 13 7 13s7-7.75 7-13c0-3.87-3.13-7-7-7zm0 9.5c-1.38 0-2.5-1.12-2.5-2.5s1.12-2.5 2.5-2.5 2.5 1.12 2.5 2.5-1.12 2.5-2.5 2.5z"/></svg>`;
+                const teacherIcon = `<svg viewBox="0 0 24 24"><path d="M12 12c2.21 0 4-1.79 4-4s-1.79-4-4-4-4 1.79-4 4 1.79 4 4 4zm0 2c-2.67 0-8 1.34-8 4v2h16v-2c0-2.66-5.33-4-8-4z"/></svg>`;
+                const parts = pair.subject.split(',');
+                const subjectName = parts[0];
+                const teacherName = parts[1] || '';
+                let halvesHtml = '';
+                if (pair.half1_start) {
+                    halvesHtml = `
+                        <div class="halves-container">
+                            <div class="half-item">
+                                <span class="half-label">1-я</span>
+                                <span class="half-time">${pair.half1_start}–${pair.half1_end}</span>
+                            </div>
+                            <div class="half-item">
+                                <span class="half-label">2-я</span>
+                                <span class="half-time">${pair.half2_start}–${pair.half2_end}</span>
+                            </div>
+                        </div>`;
+                }
+                card.innerHTML = `
+                    <div class="card-top">
+                        <div class="time-block">
+                            <span class="time-start">${pair.start}</span>
+                            <span class="time-end">до ${pair.end}</span>
+                        </div>
+                        <div class="pair-badge">Пара ${i + 1}</div>
+                    </div>
+                    <div class="card-subject">${subjectName}</div>
+                    <div class="card-details">
+                        ${teacherName ? `<div class="detail-row"><div class="detail-icon">${teacherIcon}</div><span>${teacherName}</span></div>` : ''}
+                        <div class="detail-row"><div class="detail-icon">${roomIcon}</div><span>${pair.room}</span></div>
+                    </div>
+                    ${halvesHtml}`;
+                container.appendChild(card);
+                activeCards.push({ el: card, data: pair });
+            });
+            highlightCards();
         }
-
-        const now = new Date();
-
-        if (currentDay === 'tomorrow') {
-            // Для завтра показываем просто первую пару
-            const first = pairs[0];
-            statusEl.textContent = `Завтра первая пара: ${first.subject.split(',')[0]} · в ${first.start}`;
-            return;
+        function switchDay(day) {
+            if (currentDay === day) return;
+            vibrate('medium'); currentDay = day;
+            document.querySelectorAll('.day-btn').forEach(btn => {
+                btn.classList.toggle('active', btn.dataset.day === day);
+            });
+            renderCards(); updateHUD();
         }
-
-        // Сегодня: ищем текущую или следующую
-        let current = null;
-        let next = null;
-        for (const pair of pairs) {
-            const start = parseTime(pair.start);
-            const end = parseTime(pair.end);
-            if (now >= start && now <= end) {
-                current = pair;
-            } else if (now < start && !next) {
-                next = pair;
+        function updateHUD() {
+            const hud = document.getElementById('hud');
+            const label = document.getElementById('hud-label-text');
+            const title = document.getElementById('hud-title');
+            const subtitle = document.getElementById('hud-subtitle');
+            const timer = document.getElementById('hud-timer');
+            const pairs = getPairs();
+            hud.classList.remove('is-active'); timer.textContent = '';
+            if (pairs.length === 0) {
+                label.textContent = 'СВОБОДА';
+                title.textContent = 'Пар нет'; subtitle.textContent = 'Отдыхайте';
+                return;
+            }
+            if (currentDay === 'tomorrow') {
+                label.textContent = 'ЗАВТРА';
+                title.textContent = pairs[0].subject.split(',')[0];
+                subtitle.textContent = `Начало в ${pairs[0].start}`;
+                return;
+            }
+            const now = new Date(); let current = null; let next = null;
+            for (const p of pairs) {
+                const start = parseTime(p.start); const end = parseTime(p.end);
+                if (now >= start && now <= end) { current = p; break; }
+                else if (now < start && !next) { next = p; }
+            }
+            if (current) {
+                const end = parseTime(current.end);
+                const diff = Math.max(0, Math.floor((end - now) / 1000));
+                const m = Math.floor(diff / 60); const s = diff % 60;
+                hud.classList.add('is-active');
+                label.textContent = 'ИДЁТ ПАРА';
+                title.textContent = current.subject.split(',')[0];
+                subtitle.textContent = `${current.room}`;
+                timer.textContent = `${m}:${String(s).padStart(2, '0')}`;
+            } else if (next) {
+                const start = parseTime(next.start);
+                const diff = Math.max(0, Math.floor((start - now) / 1000));
+                const h = Math.floor(diff / 3600);
+                const m = Math.floor((diff % 3600) / 60);
+                let timeStr = h > 0 ? `${h}ч ` : '';
+                timeStr += `${m}м`;
+                label.textContent = 'СЛЕДУЮЩАЯ';
+                title.textContent = next.subject.split(',')[0];
+                subtitle.textContent = `В ${next.start}`;
+                timer.textContent = `-${timeStr}`;
+            } else {
+                label.textContent = 'ЗАВЕРШЕНО';
+                title.textContent = 'На сегодня всё'; subtitle.textContent = 'До завтра!';
             }
         }
-
-        if (current) {
-            const end = parseTime(current.end);
-            const diff = Math.max(0, Math.floor((end - now) / 1000));
-            const m = Math.floor(diff / 60);
-            const s = diff % 60;
-            statusEl.textContent = `🟢 Идёт: ${current.subject.split(',')[0]} · до конца ${m}:${String(s).padStart(2,'0')}`;
-        } else if (next) {
-            const start = parseTime(next.start);
-            const diff = Math.max(0, Math.floor((start - now) / 1000));
-            const h = Math.floor(diff / 3600);
-            const m = Math.floor((diff % 3600) / 60);
-            const s = diff % 60;
-            let timeStr = '';
-            if (h > 0) timeStr += `${h} ч `;
-            timeStr += `${m} мин ${s} с`;
-            statusEl.textContent = `🔵 Следующая: ${next.subject.split(',')[0]} · через ${timeStr}`;
-        } else {
-            statusEl.textContent = 'На сегодня пар больше нет';
+        function highlightCards() {
+            if (currentDay !== 'today') {
+                activeCards.forEach(c => c.el.classList.remove('is-current', 'is-passed'));
+                return;
+            }
+            const now = new Date();
+            activeCards.forEach(({ el, data }) => {
+                const start = parseTime(data.start); const end = parseTime(data.end);
+                el.classList.remove('is-current', 'is-passed');
+                if (now >= start && now <= end) el.classList.add('is-current');
+                else if (now > end) el.classList.add('is-passed');
+            });
         }
-    }
-
-    function switchDay(day) {
-        currentDay = day;
-        document.querySelectorAll('.toggle button').forEach(b => {
-            b.classList.toggle('active', b.dataset.day === day);
+        setInterval(() => { updateHUD(); highlightCards(); }, 1000);
+        document.addEventListener('visibilitychange', () => {
+            if (!document.hidden) { updateHUD(); highlightCards(); }
         });
-        renderCards();
-        updateStatus();
-    }
-
-    // Живое обновление только статуса и подсветки — раз в секунду
-    setInterval(() => {
-        updateStatus();
-        updateCardHighlights();
-    }, 1000);
-
-    // При возврате в приложение — сразу обновить
-    document.addEventListener('visibilitychange', () => {
-        if (!document.hidden) {
-            updateStatus();
-            updateCardHighlights();
-        }
-    });
-
-    loadSchedule();
-</script>
+        init();
+    </script>
 </body>
 </html>
