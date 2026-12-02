@@ -8,311 +8,107 @@
     <script src="https://telegram.org/js/telegram-web-app.js"></script>
     <style>
         :root {
-            --bg: #000;
-            --surface: #151517;
-            --surface-hover: #1D1D20;
-            --text: #fff;
-            --text2: #A1A1A6;
-            --text3: #6E6E73;
-            --green: #30D158;
-            --blue: #0A84FF;
-            --radius: 28px;
-            --radius-sm: 12px;
+            --bg: #000; --surface: #151517; --surface-hover: #1D1D20;
+            --text: #fff; --text2: #A1A1A6; --text3: #6E6E73;
+            --green: #30D158; --blue: #0A84FF;
+            --radius: 28px; --radius-sm: 12px;
             --font: -apple-system, BlinkMacSystemFont, "SF Pro Display", Inter, sans-serif;
             --mono: "SF Mono", "Roboto Mono", monospace;
         }
         @media (prefers-color-scheme: light) {
-            :root {
-                --bg: #F5F5F7;
-                --surface: #fff;
-                --surface-hover: #F2F2F7;
-                --text: #1D1D1F;
-                --text2: #86868B;
-                --text3: #AEAEB2;
-            }
+            :root { --bg: #F5F5F7; --surface: #fff; --surface-hover: #F2F2F7;
+                    --text: #1D1D1F; --text2: #86868B; --text3: #AEAEB2; }
         }
         * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
-        body {
-            margin: 0;
-            padding: 20px 20px 80px;
-            font-family: var(--font);
-            background: var(--bg);
-            color: var(--text);
-            min-height: 100vh;
-            -webkit-font-smoothing: antialiased;
-        }
+        body { margin: 0; padding: 20px 20px 80px;
+               font-family: var(--font); background: var(--bg); color: var(--text);
+               min-height: 100vh; -webkit-font-smoothing: antialiased; }
         .header {
-            position: sticky;
-            top: 0;
-            z-index: 10;
-            background: rgba(0, 0, 0, 0.75);
-            backdrop-filter: blur(20px);
-            -webkit-backdrop-filter: blur(20px);
-            margin: -20px -20px 20px;
-            padding: 16px 20px;
-            display: flex;
-            justify-content: space-between;
-            align-items: flex-end;
-            border-bottom: 0.5px solid rgba(255, 255, 255, 0.05);
+            position: sticky; top: 0; z-index: 10;
+            background: rgba(0,0,0,0.75); backdrop-filter: blur(20px);
+            margin: -20px -20px 20px; padding: 20px;
+            display: flex; justify-content: space-between; align-items: flex-end;
+            border-bottom: 0.5px solid rgba(255,255,255,0.05);
         }
         @media (prefers-color-scheme: light) {
-            .header {
-                background: rgba(245, 245, 247, 0.8);
-                border-color: rgba(0, 0, 0, 0.05);
-            }
+            .header { background: rgba(245,245,247,0.8); border-color: rgba(0,0,0,0.05); }
         }
-        .header-left h1 {
-            font-size: 28px;
-            font-weight: 800;
-            margin: 0;
-            letter-spacing: -1px;
-        }
-        .header-left .subtitle {
-            font-size: 14px;
-            color: var(--text2);
-            margin-top: 4px;
-            font-weight: 500;
-        }
-        .header-left .subtitle.tomorrow {
-            color: var(--text3);
-        }
+        .header-left h1 { font-size: 32px; font-weight: 800; margin: 0; letter-spacing: -1.2px; }
+        .header-left .subtitle { font-size: 15px; color: var(--text2); margin-top: 6px; font-weight: 500; }
+        .header-left .subtitle.tomorrow { color: var(--text3); font-size: 14px; }
         .refresh-btn {
-            width: 40px;
-            height: 40px;
-            border-radius: 50%;
-            border: none;
-            background: var(--surface);
-            color: var(--text);
-            font-size: 18px;
-            cursor: pointer;
-            display: flex;
-            align-items: center;
-            justify-content: center;
+            width: 44px; height: 44px; border-radius: 50%; border: none;
+            background: var(--surface); color: var(--text); font-size: 20px;
+            cursor: pointer; display: flex; align-items: center; justify-content: center;
             transition: transform 0.2s;
         }
-        .refresh-btn:active {
-            transform: rotate(180deg) scale(0.9);
-        }
-        .refresh-btn.refreshing {
-            animation: spin 0.6s linear infinite;
-        }
+        .refresh-btn:active { transform: rotate(180deg) scale(0.9); }
+        .refresh-btn.refreshing { animation: spin 0.6s linear infinite; }
         @keyframes spin { to { transform: rotate(360deg); } }
 
         .hud {
-            background: var(--surface);
-            border-radius: var(--radius);
-            padding: 22px;
-            margin-bottom: 24px;
-            border: 1px solid var(--surface-hover);
+            background: var(--surface); border-radius: var(--radius); padding: 24px;
+            margin-bottom: 24px; border: 1px solid var(--surface-hover);
             transition: all 0.3s;
         }
-        .hud.active {
-            border-color: rgba(48, 209, 88, 0.4);
-            box-shadow: 0 0 30px rgba(48, 209, 88, 0.1);
-        }
-        .hud-row {
-            display: flex;
-            justify-content: space-between;
-            align-items: center;
-        }
-        .hud-label {
-            font-size: 12px;
-            text-transform: uppercase;
-            font-weight: 800;
-            color: var(--text2);
-            margin-bottom: 6px;
-        }
-        .hud-title {
-            font-size: 20px;
-            font-weight: 700;
-            margin-bottom: 4px;
-        }
-        .hud-sub {
-            font-size: 15px;
-            color: var(--text2);
-        }
-        .hud-time {
-            font-family: var(--mono);
-            font-size: 30px;
-            font-weight: 700;
-            font-variant-numeric: tabular-nums;
-        }
-        .hud.active .hud-time {
-            color: var(--green);
-        }
+        .hud.active { border-color: rgba(48,209,88,0.4); box-shadow: 0 0 30px rgba(48,209,88,0.1); }
+        .hud-row { display: flex; justify-content: space-between; align-items: center; }
+        .hud-label { font-size: 13px; text-transform: uppercase; font-weight: 800;
+                     color: var(--text2); margin-bottom: 8px; }
+        .hud-title { font-size: 22px; font-weight: 700; margin-bottom: 6px; }
+        .hud-sub { font-size: 16px; color: var(--text2); }
+        .hud-time { font-family: var(--mono); font-size: 34px; font-weight: 700;
+                    font-variant-numeric: tabular-nums; }
+        .hud.active .hud-time { color: var(--green); }
 
-        .controls {
-            display: flex;
-            flex-direction: column;
-            gap: 14px;
-            margin-bottom: 26px;
-        }
-        .groups {
-            display: flex;
-            gap: 10px;
-            overflow-x: auto;
-            margin: 0 -20px;
-            padding: 0 20px;
-        }
+        .controls { display: flex; flex-direction: column; gap: 14px; margin-bottom: 26px; }
+        .groups { display: flex; gap: 10px; overflow-x: auto; margin: 0 -20px; padding: 0 20px; }
         .groups::-webkit-scrollbar { display: none; }
         .group-btn {
-            padding: 12px 20px;
-            border-radius: 100px;
-            border: 1px solid var(--surface-hover);
-            background: var(--surface);
-            color: var(--text2);
-            font-weight: 600;
-            white-space: nowrap;
-            cursor: pointer;
+            padding: 14px 22px; border-radius: 100px; border: 1px solid var(--surface-hover);
+            background: var(--surface); color: var(--text2); font-size: 16px; font-weight: 600;
+            white-space: nowrap; cursor: pointer;
             transition: all 0.25s cubic-bezier(0.16, 1, 0.3, 1);
         }
-        .group-btn.active {
-            background: var(--text);
-            color: var(--bg);
-            border-color: var(--text);
-            transform: scale(1.03);
-        }
-        .days {
-            display: flex;
-            background: var(--surface);
-            border-radius: var(--radius-sm);
-            padding: 4px;
-            border: 1px solid var(--surface-hover);
-        }
-        .day-btn {
-            flex: 1;
-            padding: 12px;
-            border: none;
-            background: transparent;
-            color: var(--text2);
-            font-weight: 600;
-            border-radius: 10px;
-            cursor: pointer;
-            transition: all 0.25s;
-        }
-        .day-btn.active {
-            background: var(--surface-hover);
-            color: var(--text);
-        }
+        .group-btn.active { background: var(--text); color: var(--bg); border-color: var(--text); transform: scale(1.03); }
+        .days { display: flex; background: var(--surface); border-radius: var(--radius-sm);
+                padding: 4px; border: 1px solid var(--surface-hover); }
+        .day-btn { flex: 1; padding: 14px; border: none; background: transparent;
+                   color: var(--text2); font-size: 16px; font-weight: 600;
+                   border-radius: 10px; cursor: pointer; transition: all 0.25s; }
+        .day-btn.active { background: var(--surface-hover); color: var(--text); }
 
-        .list {
-            display: flex;
-            flex-direction: column;
-            gap: 12px;
-        }
+        .list { display: flex; flex-direction: column; gap: 12px; }
         .card {
-            background: var(--surface);
-            border-radius: var(--radius);
-            padding: 20px 22px;
-            border: 1px solid transparent;
-            position: relative;
-            overflow: hidden;
+            background: var(--surface); border-radius: var(--radius); padding: 22px 24px;
+            border: 1px solid transparent; position: relative; overflow: hidden;
             transition: all 0.3s cubic-bezier(0.16, 1, 0.3, 1);
             animation: slideUp 0.4s cubic-bezier(0.16, 1, 0.3, 1) backwards;
         }
-        .card.passed {
-            opacity: 0.4;
-            filter: grayscale(0.8);
-            transform: scale(0.98);
-        }
-        .card.current {
-            border-color: rgba(48, 209, 88, 0.3);
-            background: rgba(48, 209, 88, 0.03);
-            transform: scale(1.01);
-        }
+        .card.passed { opacity: 0.4; filter: grayscale(0.8); transform: scale(0.98); }
+        .card.current { border-color: rgba(48,209,88,0.3); background: rgba(48,209,88,0.03); transform: scale(1.01); }
         .card.current::before {
-            content: '';
-            position: absolute;
-            left: 0;
-            top: 20px;
-            bottom: 20px;
-            width: 4px;
-            background: var(--green);
-            border-radius: 0 4px 4px 0;
+            content: ''; position: absolute; left: 0; top: 20px; bottom: 20px;
+            width: 4px; background: var(--green); border-radius: 0 4px 4px 0;
         }
-        .top {
-            display: flex;
-            justify-content: space-between;
-            align-items: center;
-            margin-bottom: 14px;
-        }
-        .time {
-            font-size: 22px;
-            font-weight: 800;
-            font-variant-numeric: tabular-nums;
-        }
-        .time-end {
-            font-size: 14px;
-            color: var(--text3);
-            margin-left: 6px;
-            font-weight: 500;
-        }
-        .badge {
-            font-size: 12px;
-            font-weight: 700;
-            text-transform: uppercase;
-            color: var(--text2);
-        }
-        .subject {
-            font-size: 18px;
-            font-weight: 600;
-            line-height: 1.35;
-            margin-bottom: 16px;
-        }
-        .details {
-            display: flex;
-            flex-direction: column;
-            gap: 8px;
-        }
-        .row {
-            display: flex;
-            align-items: center;
-            gap: 8px;
-            font-size: 14px;
-            color: var(--text2);
-        }
-        .icon {
-            width: 28px;
-            height: 28px;
-            background: var(--surface-hover);
-            border-radius: 8px;
-            display: flex;
-            align-items: center;
-            justify-content: center;
-        }
-        .icon svg { width: 14px; height: 14px; fill: currentColor; }
-        .halves {
-            margin-top: 14px;
-            padding-top: 14px;
-            border-top: 1px dashed var(--surface-hover);
-            display: flex;
-            gap: 20px;
-        }
-        .half {
-            display: flex;
-            flex-direction: column;
-            gap: 2px;
-        }
-        .half-label {
-            font-size: 11px;
-            font-weight: 700;
-            text-transform: uppercase;
-            color: var(--text3);
-        }
-        .half-time {
-            font-size: 14px;
-            font-weight: 600;
-            color: var(--text2);
-            font-family: var(--mono);
-        }
-        .empty {
-            text-align: center;
-            padding: 40px 20px;
-            background: var(--surface);
-            border-radius: var(--radius);
-            color: var(--text2);
-            border: 1px dashed var(--text3);
-        }
+        .top { display: flex; justify-content: space-between; align-items: center; margin-bottom: 16px; }
+        .time { font-size: 26px; font-weight: 800; font-variant-numeric: tabular-nums; }
+        .time-end { font-size: 16px; color: var(--text3); margin-left: 8px; font-weight: 500; }
+        .badge { font-size: 13px; font-weight: 700; text-transform: uppercase; color: var(--text2); }
+        .subject { font-size: 20px; font-weight: 600; line-height: 1.35; margin-bottom: 18px; }
+        .details { display: flex; flex-direction: column; gap: 10px; }
+        .row { display: flex; align-items: center; gap: 10px; font-size: 15px; color: var(--text2); }
+        .icon { width: 30px; height: 30px; background: var(--surface-hover); border-radius: 8px;
+                display: flex; align-items: center; justify-content: center; }
+        .icon svg { width: 15px; height: 15px; fill: currentColor; }
+        .halves { margin-top: 16px; padding-top: 16px; border-top: 1px dashed var(--surface-hover);
+                  display: flex; gap: 20px; }
+        .half { display: flex; flex-direction: column; gap: 3px; }
+        .half-label { font-size: 12px; font-weight: 700; text-transform: uppercase; color: var(--text3); }
+        .half-time { font-size: 15px; font-weight: 600; color: var(--text2); font-family: var(--mono); }
+        .empty { text-align: center; padding: 40px 20px; background: var(--surface);
+                 border-radius: var(--radius); color: var(--text2); border: 1px dashed var(--text3);
+                 font-size: 16px; }
         @keyframes slideUp {
             from { opacity: 0; transform: translateY(20px) scale(0.98); }
             to { opacity: 1; transform: translateY(0) scale(1); }
@@ -354,29 +150,28 @@
         const tg = window.Telegram?.WebApp;
         if (tg) { tg.ready(); tg.expand(); if (tg.setHeaderColor) tg.setHeaderColor('#000000'); }
 
-        let schedule = {};
-        let group = null;
-        let day = 'today';
-        let cards = [];
+        function vibrate(style) {
+            if (!tg || !tg.HapticFeedback) return;
+            try {
+                if (style === 'light') tg.HapticFeedback.impactOccurred('light');
+                else if (style === 'medium') tg.HapticFeedback.impactOccurred('medium');
+                else if (style === 'success') tg.HapticFeedback.notificationOccurred('success');
+            } catch(e) {}
+        }
 
+        let schedule = {}, group = null, day = 'today', cards = [];
         const WD = ['Понедельник','Вторник','Среда','Четверг','Пятница','Суббота','Воскресенье'];
         const WD_SHORT = ['Вс','Пн','Вт','Ср','Чт','Пт','Сб'];
         const M = ['января','февраля','марта','апреля','мая','июня','июля','августа','сентября','октября','ноября','декабря'];
 
         function nowDate() { return new Date(); }
-        function todayIndex() {
-            const i = nowDate().getDay();
-            return i === 0 ? 6 : i - 1;
-        }
         function label(offset) {
-            const d = nowDate();
-            d.setDate(d.getDate() + offset);
+            const d = nowDate(); d.setDate(d.getDate() + offset);
             const prefix = offset === 0 ? 'Сегодня' : 'Завтра';
             const idx = d.getDay() === 0 ? 6 : d.getDay() - 1;
             return prefix + ' — ' + WD[idx] + ', ' + d.getDate() + ' ' + M[d.getMonth()];
         }
 
-        // Шапка с днём недели и датой
         document.getElementById('subtitle-today').textContent = label(0);
         document.getElementById('subtitle-tomorrow').textContent = label(1);
         document.getElementById('btnToday').textContent = 'Сегодня (' + WD_SHORT[nowDate().getDay()] + ')';
@@ -387,9 +182,7 @@
             const res = await fetch('schedule.json?_=' + Date.now());
             schedule = await res.json();
             if (!group) group = Object.keys(schedule)[0];
-            renderGroups();
-            render();
-            update();
+            renderGroups(); render(); update();
         }
 
         function renderGroups() {
@@ -399,82 +192,54 @@
                 const b = document.createElement('button');
                 b.className = 'group-btn' + (g === group ? ' active' : '');
                 b.textContent = g;
-                b.onclick = () => {
-                    group = g;
-                    renderGroups();
-                    render();
-                    update();
-                };
+                b.onclick = () => { vibrate('light'); group = g; renderGroups(); render(); update(); };
                 c.appendChild(b);
             });
         }
 
         function getDayName(offset) {
-            const d = nowDate();
-            d.setDate(d.getDate() + offset);
+            const d = nowDate(); d.setDate(d.getDate() + offset);
             return WD[d.getDay() === 0 ? 6 : d.getDay() - 1];
         }
-
         function pairsFor() {
             const dn = getDayName(day === 'today' ? 0 : 1);
             return (schedule[group] && schedule[group][dn]) || [];
         }
-
-        function parseT(s) {
-            const [h, m] = s.split(':').map(Number);
-            const d = new Date();
-            d.setHours(h, m, 0, 0);
-            return d;
-        }
+        function parseT(s) { const [h,m] = s.split(':').map(Number); const d = new Date(); d.setHours(h,m,0,0); return d; }
 
         function render() {
-            const c = document.getElementById('list');
-            c.innerHTML = '';
-            cards = [];
+            const c = document.getElementById('list'); c.innerHTML = ''; cards = [];
             const pairs = pairsFor();
-
             if (!pairs.length) {
                 c.innerHTML = '<div class="empty">На ' + (day === 'today' ? 'сегодня' : 'завтра') + ' пар нет 🎉</div>';
                 return;
             }
-
             const roomIcon = '<svg viewBox="0 0 24 24"><path d="M12 2C8.13 2 5 5.13 5 9c0 5.25 7 13 7 13s7-7.75 7-13c0-3.87-3.13-7-7-7zm0 9.5c-1.38 0-2.5-1.12-2.5-2.5s1.12-2.5 2.5-2.5 2.5 1.12 2.5 2.5-1.12 2.5-2.5 2.5z"/></svg>';
             const teacherIcon = '<svg viewBox="0 0 24 24"><path d="M12 12c2.21 0 4-1.79 4-4s-1.79-4-4-4-4 1.79-4 4 1.79 4 4 4zm0 2c-2.67 0-8 1.34-8 4v2h16v-2c0-2.66-5.33-4-8-4z"/></svg>';
-
             pairs.forEach((p, i) => {
                 const card = document.createElement('div');
                 card.className = 'card';
                 card.style.animationDelay = (i * 40) + 'ms';
-
                 const parts = p.subject.split(',');
                 const subjectName = parts[0];
                 const teacher = parts[1] || '';
-
                 let halves = '';
                 if (p.half1_start) {
-                    halves =
-                        '<div class="halves">' +
-                            '<div class="half"><span class="half-label">1-я</span><span class="half-time">' + p.half1_start + '–' + p.half1_end + '</span></div>' +
-                            '<div class="half"><span class="half-label">2-я</span><span class="half-time">' + p.half2_start + '–' + p.half2_end + '</span></div>' +
-                        '</div>';
+                    halves = '<div class="halves"><div class="half"><span class="half-label">1-я</span><span class="half-time">' + p.half1_start + '–' + p.half1_end + '</span></div><div class="half"><span class="half-label">2-я</span><span class="half-time">' + p.half2_start + '–' + p.half2_end + '</span></div></div>';
                 }
-
                 card.innerHTML =
                     '<div class="top">' +
                         '<div><span class="time">' + p.start + '</span><span class="time-end">до ' + p.end + '</span></div>' +
-                        '<div class="badge">' + (p.pair_number || (i + 1)) + ' пара</div>' +
+                        '<div class="badge">' + (p.pair_number || (i+1)) + ' пара</div>' +
                     '</div>' +
                     '<div class="subject">' + subjectName + '</div>' +
                     '<div class="details">' +
                         (teacher ? '<div class="row"><div class="icon">' + teacherIcon + '</div><span>' + teacher + '</span></div>' : '') +
                         '<div class="row"><div class="icon">' + roomIcon + '</div><span>' + p.room + '</span></div>' +
-                    '</div>' +
-                    halves;
-
+                    '</div>' + halves;
                 c.appendChild(card);
                 cards.push({ el: card, data: p });
             });
-
             highlight();
         }
 
@@ -484,35 +249,21 @@
             const title = document.getElementById('hud-title');
             const sub = document.getElementById('hud-sub');
             const time = document.getElementById('hud-time');
-
-            hud.classList.remove('active');
-            time.textContent = '';
-
+            hud.classList.remove('active'); time.textContent = '';
             const pairs = pairsFor();
-
-            if (!pairs.length) {
-                lbl.textContent = 'СВОБОДА';
-                title.textContent = 'Пар нет';
-                sub.textContent = 'Отдыхай';
-                return;
-            }
-
+            if (!pairs.length) { lbl.textContent='СВОБОДА'; title.textContent='Пар нет'; sub.textContent='Отдыхай'; return; }
             if (day === 'tomorrow') {
                 lbl.textContent = 'ЗАВТРА';
                 title.textContent = pairs[0].subject.split(',')[0];
                 sub.textContent = 'Начало в ' + pairs[0].start;
                 return;
             }
-
-            const now = new Date();
-            let cur = null, nxt = null;
-
+            const now = new Date(); let cur = null, nxt = null;
             for (const p of pairs) {
                 const s = parseT(p.start), e = parseT(p.end);
                 if (now >= s && now <= e) { cur = p; break; }
                 if (now < s && !nxt) nxt = p;
             }
-
             if (cur) {
                 const e = parseT(cur.end);
                 const diff = Math.max(0, Math.floor((e - now) / 1000));
@@ -521,7 +272,7 @@
                 lbl.textContent = 'ИДЁТ ПАРА';
                 title.textContent = cur.subject.split(',')[0];
                 sub.textContent = cur.room;
-                time.textContent = m + ':' + String(s).padStart(2, '0');
+                time.textContent = m + ':' + String(s).padStart(2,'0');
             } else if (nxt) {
                 const s = parseT(nxt.start);
                 const diff = Math.max(0, Math.floor((s - now) / 1000));
@@ -538,14 +289,11 @@
         }
 
         function highlight() {
-            if (day !== 'today') {
-                cards.forEach(c => c.el.classList.remove('current', 'passed'));
-                return;
-            }
+            if (day !== 'today') { cards.forEach(c => c.el.classList.remove('current','passed')); return; }
             const now = new Date();
             cards.forEach(({ el, data }) => {
                 const s = parseT(data.start), e = parseT(data.end);
-                el.classList.remove('current', 'passed');
+                el.classList.remove('current','passed');
                 if (now >= s && now <= e) el.classList.add('current');
                 else if (now > e) el.classList.add('passed');
             });
@@ -553,15 +301,14 @@
 
         function switchDay(d) {
             if (day === d) return;
+            vibrate('medium');
             day = d;
-            document.querySelectorAll('.day-btn').forEach(b => {
-                b.classList.toggle('active', b.dataset.day === d);
-            });
-            render();
-            update();
+            document.querySelectorAll('.day-btn').forEach(b => b.classList.toggle('active', b.dataset.day === d));
+            render(); update();
         }
 
         async function refresh() {
+            vibrate('light');
             const btn = document.getElementById('refreshBtn');
             btn.classList.add('refreshing');
             try { await load(); }
@@ -572,7 +319,6 @@
         document.addEventListener('visibilitychange', () => {
             if (!document.hidden) { update(); highlight(); }
         });
-
         load();
     </script>
 </body>
