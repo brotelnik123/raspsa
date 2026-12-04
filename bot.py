@@ -40,14 +40,6 @@ MONTHS_RU = ["января", "февраля", "марта", "апреля", "м
              "июля", "августа", "сентября", "октября", "ноября", "декабря"]
 TZ = ZoneInfo("Europe/Moscow")
 
-# ---------- Судный день ----------
-def is_doom_day() -> bool:
-    d = datetime.now(TZ)
-    return d.month == 12 and d.day == 10
-
-def doom_prefix() -> str:
-    return "⚠️ *СУДНЫЙ ДЕНЬ* ⚠️\n\n" if is_doom_day() else ""
-
 ADMIN_IDS = {int(x) for x in os.getenv("ADMIN_IDS", "").split(",") if x.strip().isdigit()}
 def is_admin(chat_id: int) -> bool: return chat_id in ADMIN_IDS
 
@@ -143,11 +135,11 @@ MAIN_MENU = InlineKeyboardMarkup([
 ])
 
 async def start(update: Update, context: ContextTypes.DEFAULT_TYPE):
-    text = (doom_prefix() +
-            "Привет! Я показываю расписание.\n"
+    text = ("Привет! Я показываю расписание.\n"
             f"{today_label()}\n\n"
             "Выбери действие или сначала настрой группу.")
-    await update.message.reply_text(text, reply_markup=MAIN_MENU, parse_mode="Markdown")
+    # /start — НЕ удаляем
+    await update.message.reply_text(text, reply_markup=MAIN_MENU)
 
 # ---------- Выполнение команд из кнопок ----------
 async def cmd_callback(update: Update, context: ContextTypes.DEFAULT_TYPE):
@@ -180,17 +172,15 @@ async def send_group_picker(chat_id: int, context):
 async def send_today(chat_id, context):
     g = context.user_data.get("group")
     if not g: return await context.bot.send_message(chat_id, "Сначала выбери группу: /start")
-    msg = await context.bot.send_message(
-        chat_id, doom_prefix() + format_day(g, today_key(), today_label()),
-        parse_mode="Markdown")
+    msg = await context.bot.send_message(chat_id, format_day(g, today_key(), today_label()),
+                                          parse_mode="Markdown")
     schedule_delete(context, msg)
 
 async def send_tomorrow(chat_id, context):
     g = context.user_data.get("group")
     if not g: return await context.bot.send_message(chat_id, "Сначала выбери группу: /start")
-    msg = await context.bot.send_message(
-        chat_id, doom_prefix() + format_day(g, tomorrow_key(), tomorrow_label()),
-        parse_mode="Markdown")
+    msg = await context.bot.send_message(chat_id, format_day(g, tomorrow_key(), tomorrow_label()),
+                                          parse_mode="Markdown")
     schedule_delete(context, msg)
 
 async def send_next(chat_id, context):
@@ -204,7 +194,7 @@ async def send_next(chat_id, context):
     mins = int(delta.total_seconds() // 60)
     h, m = mins // 60, mins % 60
     msg = await context.bot.send_message(
-        chat_id, doom_prefix() + f"⏭ Через *{h} ч {m} мин*\n\n{format_pair(nxt)}",
+        chat_id, f"⏭ Через *{h} ч {m} мин*\n\n{format_pair(nxt)}",
         parse_mode="Markdown")
     schedule_delete(context, msg)
 
@@ -219,15 +209,14 @@ async def send_now(chat_id, context):
     end = datetime.combine(now.date(), time(*map(int, cur["end"].split(":")), tzinfo=TZ))
     mins = int((end - now).total_seconds() // 60)
     msg = await context.bot.send_message(
-        chat_id, doom_prefix() + f"▶️ *Идёт сейчас*, осталось {mins} мин\n\n{format_pair(cur)}",
+        chat_id, f"▶️ *Идёт сейчас*, осталось {mins} мин\n\n{format_pair(cur)}",
         parse_mode="Markdown")
     schedule_delete(context, msg)
 
 async def send_week(chat_id, context):
     g = context.user_data.get("group")
     if not g: return await context.bot.send_message(chat_id, "Сначала выбери группу: /start")
-    msg = await context.bot.send_message(
-        chat_id, doom_prefix() + format_week(g), parse_mode="Markdown")
+    msg = await context.bot.send_message(chat_id, format_week(g), parse_mode="Markdown")
     schedule_delete(context, msg)
 
 # Обёртки-команды
@@ -244,8 +233,6 @@ async def send_daily_summary(context: ContextTypes.DEFAULT_TYPE):
         g = ud.get("group")
         if not g: continue
         text = f"🌙 {tomorrow_label()}\n\n{format_day(g, tomorrow_key(), tomorrow_label())}"
-        if is_doom_day():
-            text = doom_prefix() + text
         try:
             await context.bot.send_message(chat_id, text, parse_mode="Markdown")
         except Exception as e:
@@ -258,7 +245,7 @@ async def remind_5min(context: ContextTypes.DEFAULT_TYPE):
     try:
         await context.bot.send_message(
             data["chat_id"],
-            doom_prefix() + f"⏰ *Через 5 минут* начнётся пара!\n\n{format_pair(data['pair'])}",
+            f"⏰ *Через 5 минут* начнётся пара!\n\n{format_pair(data['pair'])}",
             parse_mode="Markdown")
     except Exception as e:
         logging.warning(f"remind {data['chat_id']}: {e}")
@@ -280,7 +267,7 @@ async def on_group_picked(update, context):
     g = context.user_data.get("group")
     if g: schedule_reminders(context.application, q.message.chat_id, g)
 
-# ---------- АДМИНКА ----------
+# ---------- АДМИНКА (полностью на кнопках) ----------
 ADMIN_MENU = InlineKeyboardMarkup([
     [InlineKeyboardButton("📋 По группам", callback_data="adm:groups"),
      InlineKeyboardButton("👥 Статистика", callback_data="adm:stats")],
@@ -299,8 +286,9 @@ async def admin_panel(update: Update, context: ContextTypes.DEFAULT_TYPE):
     await update.message.reply_text("🛠 *Админ-панель*", parse_mode="Markdown",
                                     reply_markup=ADMIN_MENU)
 
+# Состояния админ-диалогов
 async def admin_callback(update, context):
-    global SCHEDULE
+    global SCHEDULE  # <-- ВАЖНО: в начале функции
     q = update.callback_query
     if not is_admin(q.message.chat_id):
         return await q.answer("Нет доступа", show_alert=True)
@@ -460,7 +448,7 @@ async def admin_callback(update, context):
                                           reply_markup=InlineKeyboardMarkup(
                                               [[InlineKeyboardButton("↩ Назад", callback_data="adm:back")]]))
 
-# ---------- Ввод текста ----------
+# ---------- Ввод текста (broadcast / add) ----------
 async def text_handler(update: Update, context: ContextTypes.DEFAULT_TYPE):
     if not is_admin(update.effective_chat.id): return
     text = update.message.text
@@ -520,6 +508,7 @@ def main():
     persistence = PicklePersistence(filepath=str(DATA_DIR / "bot_data.pickle"))
     application = Application.builder().token(token).persistence(persistence).build()
 
+    # Пользовательские
     application.add_handler(CommandHandler("start", start))
     application.add_handler(CommandHandler("today", cmd_today))
     application.add_handler(CommandHandler("tomorrow", cmd_tomorrow))
@@ -530,6 +519,7 @@ def main():
     application.add_handler(CallbackQueryHandler(on_group_picked, pattern="^group:"))
     application.add_handler(CallbackQueryHandler(cmd_callback, pattern="^cmd:"))
 
+    # Админ
     application.add_handler(CommandHandler("admin", admin_panel))
     application.add_handler(CommandHandler("cancel", cancel))
     application.add_handler(CallbackQueryHandler(admin_callback, pattern="^adm:"))
