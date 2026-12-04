@@ -288,6 +288,7 @@ async def admin_panel(update: Update, context: ContextTypes.DEFAULT_TYPE):
 
 # Состояния админ-диалогов
 async def admin_callback(update, context):
+    global SCHEDULE  # <-- ВАЖНО: в начале функции
     q = update.callback_query
     if not is_admin(q.message.chat_id):
         return await q.answer("Нет доступа", show_alert=True)
@@ -441,7 +442,6 @@ async def admin_callback(update, context):
     if d.startswith("adm:roll_do:"):
         name = d.split(":", 2)[2]
         shutil.copy(BACKUP_DIR / name, SCHEDULE_PATH)
-        global SCHEDULE
         SCHEDULE = json.loads(SCHEDULE_PATH.read_text(encoding="utf-8"))
         return await q.edit_message_text(f"↩️ Восстановлено из `{name}`",
                                           parse_mode="Markdown",
@@ -532,7 +532,6 @@ def main():
 
     logging.info("Бот запущен.")
     application.run_polling()
-    
 
 if __name__ == "__main__":
     main()
