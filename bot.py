@@ -38,7 +38,9 @@ GROUPS = list(SCHEDULE.keys())
 WEEKDAYS_RU = ["Понедельник", "Вторник", "Среда", "Четверг", "Пятница", "Суббота", "Воскресенье"]
 MONTHS_RU = ["января", "февраля", "марта", "апреля", "мая", "июня",
              "июля", "августа", "сентября", "октября", "ноября", "декабря"]
-TZ = ZoneInfo("Europe/Moscow")
+
+# >>> НОВОСИБИРСК <<<
+TZ = ZoneInfo("Asia/Novosibirsk")
 
 ADMIN_IDS = {int(x) for x in os.getenv("ADMIN_IDS", "").split(",") if x.strip().isdigit()}
 def is_admin(chat_id: int) -> bool: return chat_id in ADMIN_IDS
@@ -114,13 +116,16 @@ def current_and_next(group: str):
             nxt = p; break
     return cur, nxt
 
-# ---------- Автоудаление ----------
+# ---------- Автоудаление (1 минута) ----------
 async def delete_later(context: ContextTypes.DEFAULT_TYPE):
     msg: Message = context.job.data
     try: await msg.delete()
     except: pass
 
-def schedule_delete(context, msg: Message, delay: int = 600):
+def schedule_delete(context, msg: Message, delay: int = 60):
+    if not getattr(context, "job_queue", None):
+        logging.warning("JobQueue не установлен — автоудаление не работает")
+        return
     context.job_queue.run_once(delete_later, when=delay, data=msg,
                                name=f"del_{msg.message_id}")
 
@@ -135,11 +140,23 @@ MAIN_MENU = InlineKeyboardMarkup([
 ])
 
 async def start(update: Update, context: ContextTypes.DEFAULT_TYPE):
+    chat_id = update.effective_chat.id
+    msg_id = update.message.message_id
+
+    # Пытаемся удалить предыдущие сообщения (последние 50)
+    deleted = 0
+    for i in range(1, 51):
+        try:
+            await context.bot.delete_message(chat_id=chat_id, message_id=msg_id - i)
+            deleted += 1
+        except Exception:
+            pass
+
     text = ("Привет! Я показываю расписание.\n"
             f"{today_label()}\n\n"
             "Выбери действие или сначала настрой группу.")
-    # /start — НЕ удаляем
     await update.message.reply_text(text, reply_markup=MAIN_MENU)
+    logging.info(f"/start: удалено {deleted} старых сообщений в чате {chat_id}")
 
 # ---------- Выполнение команд из кнопок ----------
 async def cmd_callback(update: Update, context: ContextTypes.DEFAULT_TYPE):
@@ -219,14 +236,29 @@ async def send_week(chat_id, context):
     msg = await context.bot.send_message(chat_id, format_week(g), parse_mode="Markdown")
     schedule_delete(context, msg)
 
-# Обёртки-команды
-async def cmd_today(update, ctx): await send_today(update.effective_chat.id, ctx)
-async def cmd_tomorrow(update, ctx): await send_tomorrow(update.effective_chat.id, ctx)
-async def cmd_next(update, ctx): await send_next(update.effective_chat.id, ctx)
-async def cmd_week(update, ctx): await send_week(update.effective_chat.id, ctx)
-async def cmd_now(update, ctx): await send_now(update.effective_chat.id, ctx)
+# Обёртки-команды (с удалением команды пользователя через 1 мин)
+async def cmd_today(update, ctx):
+    await send_today(update.effective_chat.id, ctx)
+    try: schedule_delete(ctx, update.message)
+    except: pass
+async def cmd_tomorrow(update, ctx):
+    await send_tomorrow(update.effective_chat.id, ctx)
+    try: schedule_delete(ctx, update.message)
+    except: pass
+async def cmd_next(update, ctx):
+    await send_next(update.effective_chat.id, ctx)
+    try: schedule_delete(ctx, update.message)
+    except: pass
+async def cmd_week(update, ctx):
+    await send_week(update.effective_chat.id, ctx)
+    try: schedule_delete(ctx, update.message)
+    except: pass
+async def cmd_now(update, ctx):
+    await send_now(update.effective_chat.id, ctx)
+    try: schedule_delete(ctx, update.message)
+    except: pass
 
-# ---------- Рассылка в 22:00 ----------
+# ---------- Рассылка в 22:00 по НСК ----------
 async def send_daily_summary(context: ContextTypes.DEFAULT_TYPE):
     for chat_id, ud in list(context.application.user_data.items()):
         if not ud: continue
@@ -239,7 +271,7 @@ async def send_daily_summary(context: ContextTypes.DEFAULT_TYPE):
             logging.warning(f"summary {chat_id}: {e}")
         await asyncio.sleep(0.05)
 
-# ---------- Напоминание за 5 минут ----------
+# ---------- Напоминание за 5 минут (НСК) ----------
 async def remind_5min(context: ContextTypes.DEFAULT_TYPE):
     data = context.job.data
     try:
@@ -251,6 +283,8 @@ async def remind_5min(context: ContextTypes.DEFAULT_TYPE):
         logging.warning(f"remind {data['chat_id']}: {e}")
 
 def schedule_reminders(application: Application, chat_id: int, group: str):
+    if not getattr(application, "job_queue", None):
+        return
     now = datetime.now(TZ)
     for p in SCHEDULE.get(group, {}).get(today_key(), []):
         remind = parse_start(p) - timedelta(minutes=5)
@@ -267,14 +301,13 @@ async def on_group_picked(update, context):
     g = context.user_data.get("group")
     if g: schedule_reminders(context.application, q.message.chat_id, g)
 
-# ---------- АДМИНКА (полностью на кнопках) ----------
+# ---------- АДМИНКА ----------
 ADMIN_MENU = InlineKeyboardMarkup([
     [InlineKeyboardButton("📋 По группам", callback_data="adm:groups"),
      InlineKeyboardButton("👥 Статистика", callback_data="adm:stats")],
     [InlineKeyboardButton("📢 Рассылка", callback_data="adm:broadcast")],
     [InlineKeyboardButton("➕ Добавить пару", callback_data="adm:add"),
      InlineKeyboardButton("🗑 Удалить пару", callback_data="adm:remove")],
-    [InlineKeyboardButton("✏️ Изменить пару", callback_data="adm:edit")],
     [InlineKeyboardButton("📄 Скопировать день", callback_data="adm:copy")],
     [InlineKeyboardButton("💾 Бэкап", callback_data="adm:backup"),
      InlineKeyboardButton("↩️ Откат", callback_data="adm:rollback")],
@@ -286,9 +319,8 @@ async def admin_panel(update: Update, context: ContextTypes.DEFAULT_TYPE):
     await update.message.reply_text("🛠 *Админ-панель*", parse_mode="Markdown",
                                     reply_markup=ADMIN_MENU)
 
-# Состояния админ-диалогов
 async def admin_callback(update, context):
-    global SCHEDULE  # <-- ВАЖНО: в начале функции
+    global SCHEDULE
     q = update.callback_query
     if not is_admin(q.message.chat_id):
         return await q.answer("Нет доступа", show_alert=True)
@@ -448,7 +480,7 @@ async def admin_callback(update, context):
                                           reply_markup=InlineKeyboardMarkup(
                                               [[InlineKeyboardButton("↩ Назад", callback_data="adm:back")]]))
 
-# ---------- Ввод текста (broadcast / add) ----------
+# ---------- Ввод текста ----------
 async def text_handler(update: Update, context: ContextTypes.DEFAULT_TYPE):
     if not is_admin(update.effective_chat.id): return
     text = update.message.text
@@ -508,7 +540,6 @@ def main():
     persistence = PicklePersistence(filepath=str(DATA_DIR / "bot_data.pickle"))
     application = Application.builder().token(token).persistence(persistence).build()
 
-    # Пользовательские
     application.add_handler(CommandHandler("start", start))
     application.add_handler(CommandHandler("today", cmd_today))
     application.add_handler(CommandHandler("tomorrow", cmd_tomorrow))
@@ -519,7 +550,6 @@ def main():
     application.add_handler(CallbackQueryHandler(on_group_picked, pattern="^group:"))
     application.add_handler(CallbackQueryHandler(cmd_callback, pattern="^cmd:"))
 
-    # Админ
     application.add_handler(CommandHandler("admin", admin_panel))
     application.add_handler(CommandHandler("cancel", cancel))
     application.add_handler(CallbackQueryHandler(admin_callback, pattern="^adm:"))
@@ -529,9 +559,13 @@ def main():
     if jq:
         jq.run_daily(send_daily_summary, time=time(hour=22, minute=0, tzinfo=TZ),
                      name="daily_summary")
+        logging.info("Рассылка запланирована на 22:00 Asia/Novosibirsk")
+    else:
+        logging.warning("JobQueue не инициализирован — рассылка и напоминания не будут работать!")
 
     logging.info("Бот запущен.")
     application.run_polling()
 
 if __name__ == "__main__":
     main()
+    
