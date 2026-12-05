@@ -45,12 +45,8 @@
         .refresh-btn:active { transform: rotate(180deg) scale(0.9); }
         .refresh-btn.refreshing { animation: spin 0.6s linear infinite; }
         @keyframes spin { to { transform: rotate(360deg); } }
-
-        .hud {
-            background: var(--surface); border-radius: var(--radius); padding: 24px;
-            margin-bottom: 24px; border: 1px solid var(--surface-hover);
-            transition: all 0.3s;
-        }
+        .hud { background: var(--surface); border-radius: var(--radius); padding: 24px;
+               margin-bottom: 24px; border: 1px solid var(--surface-hover); transition: all 0.3s; }
         .hud.active { border-color: rgba(48,209,88,0.4); box-shadow: 0 0 30px rgba(48,209,88,0.1); }
         .hud-row { display: flex; justify-content: space-between; align-items: center; }
         .hud-label { font-size: 13px; text-transform: uppercase; font-weight: 800;
@@ -60,16 +56,13 @@
         .hud-time { font-family: var(--mono); font-size: 34px; font-weight: 700;
                     font-variant-numeric: tabular-nums; }
         .hud.active .hud-time { color: var(--green); }
-
         .controls { display: flex; flex-direction: column; gap: 14px; margin-bottom: 26px; }
         .groups { display: flex; gap: 10px; overflow-x: auto; margin: 0 -20px; padding: 0 20px; }
         .groups::-webkit-scrollbar { display: none; }
-        .group-btn {
-            padding: 14px 22px; border-radius: 100px; border: 1px solid var(--surface-hover);
-            background: var(--surface); color: var(--text2); font-size: 16px; font-weight: 600;
-            white-space: nowrap; cursor: pointer;
-            transition: all 0.25s cubic-bezier(0.16, 1, 0.3, 1);
-        }
+        .group-btn { padding: 14px 22px; border-radius: 100px; border: 1px solid var(--surface-hover);
+                     background: var(--surface); color: var(--text2); font-size: 16px; font-weight: 600;
+                     white-space: nowrap; cursor: pointer;
+                     transition: all 0.25s cubic-bezier(0.16, 1, 0.3, 1); }
         .group-btn.active { background: var(--text); color: var(--bg); border-color: var(--text); transform: scale(1.03); }
         .days { display: flex; background: var(--surface); border-radius: var(--radius-sm);
                 padding: 4px; border: 1px solid var(--surface-hover); }
@@ -77,20 +70,15 @@
                    color: var(--text2); font-size: 16px; font-weight: 600;
                    border-radius: 10px; cursor: pointer; transition: all 0.25s; }
         .day-btn.active { background: var(--surface-hover); color: var(--text); }
-
         .list { display: flex; flex-direction: column; gap: 12px; }
-        .card {
-            background: var(--surface); border-radius: var(--radius); padding: 22px 24px;
-            border: 1px solid transparent; position: relative; overflow: hidden;
-            transition: all 0.3s cubic-bezier(0.16, 1, 0.3, 1);
-            animation: slideUp 0.4s cubic-bezier(0.16, 1, 0.3, 1) backwards;
-        }
+        .card { background: var(--surface); border-radius: var(--radius); padding: 22px 24px;
+                border: 1px solid transparent; position: relative; overflow: hidden;
+                transition: all 0.3s cubic-bezier(0.16, 1, 0.3, 1);
+                animation: slideUp 0.4s cubic-bezier(0.16, 1, 0.3, 1) backwards; }
         .card.passed { opacity: 0.4; filter: grayscale(0.8); transform: scale(0.98); }
         .card.current { border-color: rgba(48,209,88,0.3); background: rgba(48,209,88,0.03); transform: scale(1.01); }
-        .card.current::before {
-            content: ''; position: absolute; left: 0; top: 20px; bottom: 20px;
-            width: 4px; background: var(--green); border-radius: 0 4px 4px 0;
-        }
+        .card.current::before { content: ''; position: absolute; left: 0; top: 20px; bottom: 20px;
+                                width: 4px; background: var(--green); border-radius: 0 4px 4px 0; }
         .top { display: flex; justify-content: space-between; align-items: center; margin-bottom: 16px; }
         .time { font-size: 26px; font-weight: 800; font-variant-numeric: tabular-nums; }
         .time-end { font-size: 16px; color: var(--text3); margin-left: 8px; font-weight: 500; }
@@ -159,14 +147,20 @@
             } catch(e) {}
         }
 
+        function nowNSK() {
+            const now = new Date();
+            const utcMs = now.getTime() + now.getTimezoneOffset() * 60000;
+            return new Date(utcMs + 7 * 60 * 60000);
+        }
+
         let schedule = {}, group = null, day = 'today', cards = [];
         const WD = ['Понедельник','Вторник','Среда','Четверг','Пятница','Суббота','Воскресенье'];
         const WD_SHORT = ['Вс','Пн','Вт','Ср','Чт','Пт','Сб'];
         const M = ['января','февраля','марта','апреля','мая','июня','июля','августа','сентября','октября','ноября','декабря'];
 
-        function nowDate() { return new Date(); }
         function label(offset) {
-            const d = nowDate(); d.setDate(d.getDate() + offset);
+            const d = new Date(nowNSK());
+            d.setDate(d.getDate() + offset);
             const prefix = offset === 0 ? 'Сегодня' : 'Завтра';
             const idx = d.getDay() === 0 ? 6 : d.getDay() - 1;
             return prefix + ' — ' + WD[idx] + ', ' + d.getDate() + ' ' + M[d.getMonth()];
@@ -174,8 +168,8 @@
 
         document.getElementById('subtitle-today').textContent = label(0);
         document.getElementById('subtitle-tomorrow').textContent = label(1);
-        document.getElementById('btnToday').textContent = 'Сегодня (' + WD_SHORT[nowDate().getDay()] + ')';
-        const tmr = new Date(); tmr.setDate(tmr.getDate() + 1);
+        document.getElementById('btnToday').textContent = 'Сегодня (' + WD_SHORT[nowNSK().getDay()] + ')';
+        const tmr = new Date(nowNSK()); tmr.setDate(tmr.getDate() + 1);
         document.getElementById('btnTomorrow').textContent = 'Завтра (' + WD_SHORT[tmr.getDay()] + ')';
 
         async function load() {
@@ -198,14 +192,20 @@
         }
 
         function getDayName(offset) {
-            const d = nowDate(); d.setDate(d.getDate() + offset);
+            const d = new Date(nowNSK());
+            d.setDate(d.getDate() + offset);
             return WD[d.getDay() === 0 ? 6 : d.getDay() - 1];
         }
         function pairsFor() {
             const dn = getDayName(day === 'today' ? 0 : 1);
             return (schedule[group] && schedule[group][dn]) || [];
         }
-        function parseT(s) { const [h,m] = s.split(':').map(Number); const d = new Date(); d.setHours(h,m,0,0); return d; }
+        function parseT(s) {
+            const [h, m] = s.split(':').map(Number);
+            const d = new Date(nowNSK());
+            d.setHours(h, m, 0, 0);
+            return d;
+        }
 
         function render() {
             const c = document.getElementById('list'); c.innerHTML = ''; cards = [];
@@ -258,7 +258,7 @@
                 sub.textContent = 'Начало в ' + pairs[0].start;
                 return;
             }
-            const now = new Date(); let cur = null, nxt = null;
+            const now = nowNSK(); let cur = null, nxt = null;
             for (const p of pairs) {
                 const s = parseT(p.start), e = parseT(p.end);
                 if (now >= s && now <= e) { cur = p; break; }
@@ -290,7 +290,7 @@
 
         function highlight() {
             if (day !== 'today') { cards.forEach(c => c.el.classList.remove('current','passed')); return; }
-            const now = new Date();
+            const now = nowNSK();
             cards.forEach(({ el, data }) => {
                 const s = parseT(data.start), e = parseT(data.end);
                 el.classList.remove('current','passed');
