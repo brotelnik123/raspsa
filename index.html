@@ -27,27 +27,10 @@
             margin: 0; padding: 20px 20px 80px;
             font-family: var(--font); background: var(--bg); color: var(--text);
             min-height: 100vh; -webkit-font-smoothing: antialiased;
-            position: relative; overflow-x: hidden;
-        }
-        /* ===== Aurora-фон ===== */
-        .aurora {
-            position: fixed; top: 0; left: 0; width: 100%; height: 100%;
-            z-index: -1; pointer-events: none; overflow: hidden; opacity: 0.5;
-        }
-        .aurora span {
-            position: absolute; border-radius: 50%; filter: blur(120px);
-            animation: drift 25s infinite alternate ease-in-out;
-        }
-        .aurora .a1 { width: 70vw; height: 70vw; background: rgba(10,132,255,0.35); top: -20%; left: -20%; }
-        .aurora .a2 { width: 60vw; height: 60vw; background: rgba(48,209,88,0.25); bottom: -20%; right: -20%; animation-delay: -10s; }
-        @media (prefers-color-scheme: light) {
-            .aurora { opacity: 0.3; }
-        }
-        @keyframes drift {
-            0% { transform: translate(0,0) scale(1); }
-            100% { transform: translate(10%, 8%) scale(1.15); }
+            overflow-x: hidden;
         }
 
+        /* ===== Шапка ===== */
         .header {
             position: sticky; top: 0; z-index: 10;
             background: rgba(0,0,0,0.75); backdrop-filter: blur(20px);
@@ -75,17 +58,24 @@
         .hud {
             background: var(--surface); border-radius: var(--radius); padding: 24px;
             margin-bottom: 24px; border: 1px solid var(--surface-hover);
-            transition: all 0.3s;
+            transition: border-color 0.4s;
+            position: relative; overflow: hidden;
         }
         .hud.active {
-            border-color: rgba(48,209,88,0.4);
-            animation: hudPulse 2s infinite;
+            border-color: rgba(48,209,88,0.35);
         }
-        @keyframes hudPulse {
-            0%, 100% { box-shadow: 0 0 20px rgba(48,209,88,0.15); }
-            50% { box-shadow: 0 0 40px rgba(48,209,88,0.35); }
+        /* Плавное свечение от HUD */
+        .hud.active::after {
+            content: '';
+            position: absolute;
+            inset: -80px;
+            background: radial-gradient(circle at 50% 50%, rgba(48,209,88,0.35) 0%, rgba(48,209,88,0.08) 40%, transparent 70%);
+            filter: blur(30px);
+            animation: glowPulse 3s ease-in-out infinite;
+            pointer-events: none;
+            z-index: 0;
         }
-        .hud-row { display: flex; justify-content: space-between; align-items: center; }
+        .hud-row { position: relative; z-index: 1; display: flex; justify-content: space-between; align-items: center; }
         .hud-label { font-size: 13px; text-transform: uppercase; font-weight: 800;
                      color: var(--text2); margin-bottom: 8px; }
         .hud-title { font-size: 22px; font-weight: 700; margin-bottom: 6px; }
@@ -93,6 +83,11 @@
         .hud-time { font-family: var(--mono); font-size: 34px; font-weight: 700;
                     font-variant-numeric: tabular-nums; }
         .hud.active .hud-time { color: var(--green); }
+
+        @keyframes glowPulse {
+            0%, 100% { opacity: 0.6; transform: scale(1); }
+            50% { opacity: 1; transform: scale(1.05); }
+        }
 
         /* ===== Controls ===== */
         .controls { display: flex; flex-direction: column; gap: 14px; margin-bottom: 26px; }
@@ -116,7 +111,7 @@
         .list { display: flex; flex-direction: column; gap: 12px; position: relative; }
         .card {
             background: var(--surface); border-radius: var(--radius); padding: 22px 24px;
-            border: 1px solid transparent; position: relative; overflow: hidden;
+            border: 1px solid transparent; position: relative;
             transition: all 0.3s cubic-bezier(0.16, 1, 0.3, 1);
             animation: slideUp 0.4s cubic-bezier(0.16, 1, 0.3, 1) backwards;
         }
@@ -132,24 +127,47 @@
             to { opacity: 1; transform: translateX(0); }
         }
         .card.passed { opacity: 0.4; filter: grayscale(0.8); transform: scale(0.98); }
+
+        /* ===== Текущая пара с плавным перетекающим светом ===== */
         .card.current {
             border-color: rgba(48,209,88,0.3);
             background: rgba(48,209,88,0.03);
-            animation: cardPulse 2s infinite;
+            overflow: visible; /* чтобы свечение выходило за границы */
+            isolation: isolate;
         }
-        @keyframes cardPulse {
-            0%, 100% { box-shadow: 0 0 20px rgba(48,209,88,0.15); }
-            50% { box-shadow: 0 0 35px rgba(48,209,88,0.35); }
-        }
+        /* Огромный мягкий ореол вокруг карточки — плавно перетекает по фону */
         .card.current::before {
-            content: ''; position: absolute; left: 0; top: 20px; bottom: 20px;
-            width: 4px; background: var(--green); border-radius: 0 4px 4px 0;
-            animation: barPulse 1.5s infinite;
+            content: '';
+            position: absolute;
+            inset: -100px;               /* выходит далеко за границы */
+            background: radial-gradient(
+                ellipse at center,
+                rgba(48,209,88,0.28) 0%,
+                rgba(48,209,88,0.15) 30%,
+                rgba(48,209,88,0.05) 55%,
+                transparent 75%
+            );
+            filter: blur(20px);
+            z-index: -1;
+            animation: glowPulse 3s ease-in-out infinite;
+            pointer-events: none;
+        }
+        /* Полоска слева — остаётся на месте, но тоже мягко пульсирует */
+        .card.current::after {
+            content: '';
+            position: absolute;
+            left: 0; top: 20px; bottom: 20px;
+            width: 4px;
+            background: var(--green);
+            border-radius: 0 4px 4px 0;
+            box-shadow: 0 0 15px rgba(48,209,88,0.8);
+            animation: barPulse 1.8s infinite;
         }
         @keyframes barPulse {
             0%, 100% { opacity: 1; }
-            50% { opacity: 0.5; }
+            50% { opacity: 0.55; }
         }
+
         .top { display: flex; justify-content: space-between; align-items: center; margin-bottom: 16px; }
         .time { font-size: 26px; font-weight: 800; font-variant-numeric: tabular-nums; }
         .time-end { font-size: 16px; color: var(--text3); margin-left: 8px; font-weight: 500; }
@@ -191,7 +209,7 @@
                  border-radius: var(--radius); color: var(--text2); border: 1px dashed var(--text3);
                  font-size: 16px; }
 
-        /* ===== Pull-to-refresh индикатор ===== */
+        /* ===== Pull-to-refresh ===== */
         .ptr {
             position: fixed; top: 0; left: 50%; transform: translate(-50%, -60px);
             background: var(--surface); color: var(--text); border-radius: 50%;
@@ -205,8 +223,6 @@
     </style>
 </head>
 <body>
-
-    <div class="aurora"><span class="a1"></span><span class="a2"></span></div>
 
     <div class="ptr" id="ptr">↓</div>
 
@@ -250,7 +266,6 @@
                 if (style === 'light') tg.HapticFeedback.impactOccurred('light');
                 else if (style === 'medium') tg.HapticFeedback.impactOccurred('medium');
                 else if (style === 'success') tg.HapticFeedback.notificationOccurred('success');
-                else if (style === 'selection') tg.HapticFeedback.selectionChanged();
             } catch(e) {}
         }
 
@@ -279,7 +294,6 @@
         const tmr = new Date(nowNSK()); tmr.setDate(tmr.getDate() + 1);
         document.getElementById('btnTomorrow').textContent = 'Завтра (' + WD_SHORT[tmr.getDay()] + ')';
 
-        // ===== Скелетон =====
         function renderSkeleton() {
             const c = document.getElementById('list');
             let html = '';
@@ -444,7 +458,6 @@
             finally { setTimeout(() => btn.classList.remove('refreshing'), 500); }
         }
 
-        // ===== Pull-to-refresh =====
         let touchStartY = 0, pulling = false;
         const ptr = document.getElementById('ptr');
         document.addEventListener('touchstart', (e) => {
