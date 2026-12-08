@@ -451,7 +451,7 @@
                 document.title = '⚠️ Судный день';
                 const h1 = document.getElementById('mainTitle');
                 if (h1) { h1.textContent = '⚠️ СУДНЫЙ ДЕНЬ'; h1.style.fontSize = '26px'; }
-            } else if ((month === 11 && day >= 8) || (month === 0 && day <= 15)) {
+            } else if ((month === 11 && day >= 15) || (month === 0 && day <= 15)) {
                 document.body.classList.add('ny-mode');
                 document.title = '🎄 Расписание';
             }
