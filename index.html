@@ -9,7 +9,6 @@
     <script src="https://telegram.org/js/telegram-web-app.js"></script>
     <style>
         :root {
-            /* Только тёмная тема — без prefers-color-scheme */
             --bg: #000;
             --surface: #151517;
             --surface-hover: #1D1D20;
@@ -18,7 +17,6 @@
             --text3: #6E6E73;
             --green: #30D158;
             --red: #ff3b30;
-            --blue: #0A84FF;
             --gold: #d4af37;
             --radius: 28px;
             --radius-sm: 12px;
@@ -29,13 +27,17 @@
         * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
         body {
             margin: 0; padding: 20px 20px 80px;
-            font-family: var(--font); background: var(--bg); color: var(--text);
-            min-height: 100vh; -webkit-font-smoothing: antialiased;
+            font-family: var(--font);
+            background: var(--bg);
+            color: var(--text);
+            min-height: 100vh;
+            -webkit-font-smoothing: antialiased;
             overflow-x: hidden;
+            /* Никаких sticky-элементов, кроме шапки */
         }
 
         /* =========================================================
-           НОВОГОДНИЙ РЕЖИМ: 15 декабря – 15 января
+           НОВОГОДНИЙ РЕЖИМ
            ========================================================= */
         body.ny-mode {
             --bg: #050a08;
@@ -105,7 +107,7 @@
         }
 
         /* =========================================================
-           СУДНЫЙ ДЕНЬ: 10 декабря
+           СУДНЫЙ ДЕНЬ
            ========================================================= */
         body.doom-mode {
             --bg: #0a0000;
@@ -133,10 +135,7 @@
             text-shadow: 0 0 20px #ff0000, 0 0 40px #aa0000;
             animation: doomShake 0.4s infinite;
         }
-        body.doom-mode .header h1::after {
-            content: ' ☠️';
-            font-size: 26px;
-        }
+        body.doom-mode .header h1::after { content: ' ☠️'; font-size: 26px; }
         @keyframes doomShake {
             0%, 100% { transform: translate(0, 0); }
             25% { transform: translate(-1px, 1px); }
@@ -180,13 +179,11 @@
             color: #000;
             box-shadow: 0 0 25px rgba(255,0,0,0.8);
         }
-        body.doom-mode .refresh-btn { color: #ff0000; }
         body.doom-mode .subtitle { color: #aa2222 !important; }
         body.doom-mode .icon { background: rgba(255,0,0,0.1); color: #ff0000; }
         body.doom-mode .badge { color: #ff0000; }
         body.doom-mode .time { color: #ff2222; text-shadow: 0 0 10px rgba(255,0,0,0.5); }
         body.doom-mode .subject { color: #ff7777; }
-        /* Большая надпись «СУДНЫЙ ДЕНЬ» по центру фона */
         body.doom-mode::before {
             content: '☠ СУДНЫЙ ДЕНЬ ☠';
             position: fixed;
@@ -208,7 +205,6 @@
             0%, 100% { opacity: 0.5; transform: translate(-50%, -50%) rotate(-12deg) scale(1); }
             50% { opacity: 0.9; transform: translate(-50%, -50%) rotate(-12deg) scale(1.05); }
         }
-        /* Скан-линии для «страшного» эффекта */
         body.doom-mode::after {
             content: '';
             position: fixed; inset: 0; z-index: -1; pointer-events: none;
@@ -221,7 +217,7 @@
             );
         }
 
-        /* ===== Шапка ===== */
+        /* ===== Шапка (sticky) ===== */
         .header {
             position: sticky; top: 0; z-index: 10;
             background: rgba(0,0,0,0.75); backdrop-filter: blur(20px);
@@ -232,15 +228,6 @@
         .header-left h1 { font-size: 32px; font-weight: 800; margin: 0; letter-spacing: -1.2px; }
         .header-left .subtitle { font-size: 15px; color: var(--text2); margin-top: 6px; font-weight: 500; }
         .header-left .subtitle.tomorrow { color: var(--text3); font-size: 14px; }
-        .refresh-btn {
-            width: 44px; height: 44px; border-radius: 50%; border: none;
-            background: var(--surface); color: var(--text); font-size: 20px;
-            cursor: pointer; display: flex; align-items: center; justify-content: center;
-            transition: transform 0.2s;
-        }
-        .refresh-btn:active { transform: rotate(180deg) scale(0.9); }
-        .refresh-btn.refreshing { animation: spin 0.6s linear infinite; }
-        @keyframes spin { to { transform: rotate(360deg); } }
 
         /* ===== HUD ===== */
         .hud {
@@ -275,17 +262,34 @@
 
         /* ===== Controls ===== */
         .controls { display: flex; flex-direction: column; gap: 14px; margin-bottom: 26px; }
-        .groups { display: flex; gap: 10px; overflow-x: auto; margin: 0 -20px; padding: 0 20px; }
+
+        /* Кнопки групп — больше НЕ sticky, не двигаются при скролле */
+        .groups {
+            display: flex;
+            gap: 10px;
+            overflow-x: auto;
+            overflow-y: hidden;
+            margin: 0 -20px;
+            padding: 0 20px;
+            position: static;
+            /* ВАЖНО: запрещаем sticky/липкое поведение */
+        }
         .groups::-webkit-scrollbar { display: none; }
+
         .group-btn {
             padding: 14px 22px; border-radius: 100px; border: 1px solid var(--surface-hover);
             background: var(--surface); color: var(--text2); font-size: 16px; font-weight: 600;
             white-space: nowrap; cursor: pointer;
+            position: static;
             transition: all 0.25s cubic-bezier(0.16, 1, 0.3, 1);
         }
         .group-btn.active { background: var(--text); color: var(--bg); border-color: var(--text); transform: scale(1.03); }
-        .days { display: flex; background: var(--surface); border-radius: var(--radius-sm);
-                padding: 4px; border: 1px solid var(--surface-hover); }
+
+        .days {
+            display: flex; background: var(--surface); border-radius: var(--radius-sm);
+            padding: 4px; border: 1px solid var(--surface-hover);
+            position: static;
+        }
         .day-btn { flex: 1; padding: 14px; border: none; background: transparent;
                    color: var(--text2); font-size: 16px; font-weight: 600;
                    border-radius: 10px; cursor: pointer; transition: all 0.25s; }
@@ -413,7 +417,7 @@
             <div class="subtitle" id="subtitle-today"></div>
             <div class="subtitle tomorrow" id="subtitle-tomorrow"></div>
         </div>
-        <button class="refresh-btn" onclick="refresh()" id="refreshBtn">⟳</button>
+        <!-- Кнопка обновления УБРАНА -->
     </header>
 
     <div class="hud" id="hud">
@@ -444,7 +448,7 @@
         // ==== РЕЖИМЫ: новогодний / судный день ====
         (function() {
             const now = new Date();
-            const month = now.getMonth(); // 11 = декабрь
+            const month = now.getMonth();
             const day = now.getDate();
             if (month === 11 && day === 10) {
                 document.body.classList.add('doom-mode');
@@ -647,12 +651,9 @@
             render(); update();
         }
 
+        // ==== Функция refresh для pull-to-refresh (без кнопки) ====
         async function refresh() {
-            vibrate('light');
-            const btn = document.getElementById('refreshBtn');
-            btn.classList.add('refreshing');
-            try { await load(); }
-            finally { setTimeout(() => btn.classList.remove('refreshing'), 500); }
+            await load();
         }
 
         let touchStartY = 0, pulling = false;
