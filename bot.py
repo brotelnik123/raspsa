@@ -287,20 +287,6 @@ async def cmd_now(update, ctx):
     try: schedule_delete(ctx, update.message)
     except: pass
 
-# ---------- Рассылка в 22:00 ----------
-async def send_daily_summary(context: ContextTypes.DEFAULT_TYPE):
-    for chat_id, ud in list(context.application.user_data.items()):
-        if not ud: continue
-        g = ud.get("group")
-        if not g: continue
-        text = f"🌙 {tomorrow_label()}\n\n{format_day(g, tomorrow_key(), tomorrow_label())}"
-        try:
-            msg = await context.bot.send_message(chat_id, text, parse_mode="Markdown")
-            schedule_delete(context, msg)
-        except Exception as e:
-            logging.warning(f"summary {chat_id}: {e}")
-        await asyncio.sleep(0.05)
-
 # ---------- АДМИНКА ----------
 ADMIN_MENU = InlineKeyboardMarkup([
     [InlineKeyboardButton("📋 По группам", callback_data="adm:groups"),
@@ -500,7 +486,7 @@ async def admin_callback(update, context):
                                              [[InlineKeyboardButton("↩ Назад", callback_data="adm:back")]]))
         return schedule_delete(context, msg)
 
-# ---------- Ввод текста ----------
+# ---------- Ввод текста (только админ) ----------
 async def text_handler(update: Update, context: ContextTypes.DEFAULT_TYPE):
     if not is_admin(update.effective_chat.id): return
     text = update.message.text
@@ -556,8 +542,8 @@ async def cancel(update, context):
 
 # ---------- Удаление любых сообщений пользователя (не команд) ----------
 async def echo_handler(update: Update, context: ContextTypes.DEFAULT_TYPE):
-    """Удаляет любое сообщение пользователя (не команду) через 1 минуту."""
     if update.message:
+        logging.info(f"echo_handler: удаляем через 60 сек msg_id={update.message.message_id}")
         schedule_delete(context, update.message, delay=60)
 
 # ---------- main ----------
@@ -583,23 +569,17 @@ def main():
     application.add_handler(CommandHandler("admin", admin_panel))
     application.add_handler(CommandHandler("cancel", cancel))
     application.add_handler(CallbackQueryHandler(admin_callback, pattern="^adm:"))
-    application.add_handler(MessageHandler(filters.TEXT & ~filters.COMMAND, text_handler))
 
-    # Удаление любых сообщений пользователя (не команд) через 1 минуту
+    # group=0 — обычная обработка (админ)
+    application.add_handler(MessageHandler(filters.TEXT & ~filters.COMMAND, text_handler), group=0)
+    # group=1 — параллельно ставим удаление любых не-команд
     application.add_handler(MessageHandler(
         filters.ALL & ~filters.COMMAND & ~filters.StatusUpdate.ALL,
         echo_handler
-    ))
+    ), group=1)
 
-    jq = application.job_queue
-    if jq:
-        jq.run_daily(send_daily_summary, time=time(hour=22, minute=0, tzinfo=TZ),
-                     name="daily_summary")
-        logging.info("Рассылка запланирована на 22:00 Asia/Novosibirsk (удаляется через 1 мин)")
-    else:
-        logging.warning("JobQueue не инициализирован — рассылка не будет работать!")
-
-    logging.info("Бот запущен.")
+    # Рассылка в 22:00 УБРАНА
+    logging.info("Бот запущен (без рассылки в 22:00)")
     application.run_polling()
 
 if __name__ == "__main__":
