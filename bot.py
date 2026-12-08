@@ -128,7 +128,7 @@ def schedule_delete(context, msg: Message, delay: int = 60):
     context.job_queue.run_once(delete_later, when=delay, data=msg,
                                name=f"del_{msg.message_id}")
 
-# ---------- Кнопки главного меню ----------
+# ---------- Меню и выбор группы ----------
 MAIN_MENU = InlineKeyboardMarkup([
     [InlineKeyboardButton("📅 Сегодня", callback_data="cmd:today"),
      InlineKeyboardButton("📅 Завтра", callback_data="cmd:tomorrow")],
@@ -138,6 +138,24 @@ MAIN_MENU = InlineKeyboardMarkup([
      InlineKeyboardButton("👥 Моя группа", callback_data="cmd:group")],
 ])
 
+def group_picker_kb():
+    return InlineKeyboardMarkup(
+        [[InlineKeyboardButton(g, callback_data=f"group:{g}")] for g in GROUPS]
+    )
+
+async def require_group(chat_id: int, context, msg: Message = None) -> bool:
+    g = context.user_data.get("group")
+    if g:
+        return True
+    text = "👥 Сначала выбери свою группу:"
+    if msg:
+        m = await msg.reply_text(text, reply_markup=group_picker_kb())
+    else:
+        m = await context.bot.send_message(chat_id, text, reply_markup=group_picker_kb())
+    schedule_delete(context, m)
+    return False
+
+# ---------- /start ----------
 async def start(update: Update, context: ContextTypes.DEFAULT_TYPE):
     chat_id = update.effective_chat.id
     msg_id = update.message.message_id
@@ -148,13 +166,22 @@ async def start(update: Update, context: ContextTypes.DEFAULT_TYPE):
             deleted += 1
         except Exception:
             pass
-    text = ("Привет! Я показываю расписание.\n"
-            f"{today_label()}\n\n"
-            "Выбери действие или сначала настрой группу.")
-    await update.message.reply_text(text, reply_markup=MAIN_MENU)
+
+    g = context.user_data.get("group")
+    if g:
+        text = ("Привет! Я показываю расписание.\n"
+                f"Твоя группа: *{g}*\n"
+                f"{today_label()}\n\n"
+                "Выбери действие:")
+        await update.message.reply_text(text, reply_markup=MAIN_MENU, parse_mode="Markdown")
+    else:
+        text = ("Привет! Я показываю расписание.\n"
+                f"{today_label()}\n\n"
+                "Сначала выбери свою группу:")
+        await update.message.reply_text(text, reply_markup=group_picker_kb())
     logging.info(f"/start: удалено {deleted} старых сообщений")
 
-# ---------- Выполнение команд из кнопок ----------
+# ---------- Кнопки ----------
 async def cmd_callback(update: Update, context: ContextTypes.DEFAULT_TYPE):
     q = update.callback_query
     await q.answer()
@@ -174,30 +201,32 @@ async def choose_group(update: Update, context: ContextTypes.DEFAULT_TYPE):
     msg = await q.edit_message_text(f"✅ Группа *{group}* сохранена.",
                                     parse_mode="Markdown")
     schedule_delete(context, msg)
+    m = await context.bot.send_message(q.message.chat_id, "Теперь выбери действие:",
+                                        reply_markup=MAIN_MENU)
+    schedule_delete(context, m)
 
 async def send_group_picker(chat_id: int, context):
-    kb = [[InlineKeyboardButton(g, callback_data=f"group:{g}")] for g in GROUPS]
     msg = await context.bot.send_message(chat_id, "Выбери группу:",
-                                          reply_markup=InlineKeyboardMarkup(kb))
+                                          reply_markup=group_picker_kb())
     schedule_delete(context, msg)
 
 async def send_today(chat_id, context):
-    g = context.user_data.get("group")
-    if not g: return await context.bot.send_message(chat_id, "Сначала выбери группу: /start")
+    if not await require_group(chat_id, context): return
+    g = context.user_data["group"]
     msg = await context.bot.send_message(chat_id, format_day(g, today_key(), today_label()),
                                           parse_mode="Markdown")
     schedule_delete(context, msg)
 
 async def send_tomorrow(chat_id, context):
-    g = context.user_data.get("group")
-    if not g: return await context.bot.send_message(chat_id, "Сначала выбери группу: /start")
+    if not await require_group(chat_id, context): return
+    g = context.user_data["group"]
     msg = await context.bot.send_message(chat_id, format_day(g, tomorrow_key(), tomorrow_label()),
                                           parse_mode="Markdown")
     schedule_delete(context, msg)
 
 async def send_next(chat_id, context):
-    g = context.user_data.get("group")
-    if not g: return await context.bot.send_message(chat_id, "Сначала выбери группу: /start")
+    if not await require_group(chat_id, context): return
+    g = context.user_data["group"]
     _, nxt = current_and_next(g)
     if not nxt:
         msg = await context.bot.send_message(chat_id, "На сегодня пар больше нет.")
@@ -211,8 +240,8 @@ async def send_next(chat_id, context):
     schedule_delete(context, msg)
 
 async def send_now(chat_id, context):
-    g = context.user_data.get("group")
-    if not g: return await context.bot.send_message(chat_id, "Сначала выбери группу: /start")
+    if not await require_group(chat_id, context): return
+    g = context.user_data["group"]
     cur, _ = current_and_next(g)
     if not cur:
         msg = await context.bot.send_message(chat_id, "Сейчас пары нет.")
@@ -226,34 +255,39 @@ async def send_now(chat_id, context):
     schedule_delete(context, msg)
 
 async def send_week(chat_id, context):
-    g = context.user_data.get("group")
-    if not g: return await context.bot.send_message(chat_id, "Сначала выбери группу: /start")
+    if not await require_group(chat_id, context): return
+    g = context.user_data["group"]
     msg = await context.bot.send_message(chat_id, format_week(g), parse_mode="Markdown")
     schedule_delete(context, msg)
 
 # Обёртки-команды
 async def cmd_today(update, ctx):
+    if not await require_group(update.effective_chat.id, ctx, update.message): return
     await send_today(update.effective_chat.id, ctx)
     try: schedule_delete(ctx, update.message)
     except: pass
 async def cmd_tomorrow(update, ctx):
+    if not await require_group(update.effective_chat.id, ctx, update.message): return
     await send_tomorrow(update.effective_chat.id, ctx)
     try: schedule_delete(ctx, update.message)
     except: pass
 async def cmd_next(update, ctx):
+    if not await require_group(update.effective_chat.id, ctx, update.message): return
     await send_next(update.effective_chat.id, ctx)
     try: schedule_delete(ctx, update.message)
     except: pass
 async def cmd_week(update, ctx):
+    if not await require_group(update.effective_chat.id, ctx, update.message): return
     await send_week(update.effective_chat.id, ctx)
     try: schedule_delete(ctx, update.message)
     except: pass
 async def cmd_now(update, ctx):
+    if not await require_group(update.effective_chat.id, ctx, update.message): return
     await send_now(update.effective_chat.id, ctx)
     try: schedule_delete(ctx, update.message)
     except: pass
 
-# ---------- Рассылка в 22:00 по НСК (удаляется через 1 мин, как всё) ----------
+# ---------- Рассылка в 22:00 ----------
 async def send_daily_summary(context: ContextTypes.DEFAULT_TYPE):
     for chat_id, ud in list(context.application.user_data.items()):
         if not ud: continue
@@ -520,6 +554,12 @@ async def cancel(update, context):
     msg = await update.message.reply_text("Отменено.", reply_markup=ADMIN_MENU)
     schedule_delete(context, msg)
 
+# ---------- Удаление любых сообщений пользователя (не команд) ----------
+async def echo_handler(update: Update, context: ContextTypes.DEFAULT_TYPE):
+    """Удаляет любое сообщение пользователя (не команду) через 1 минуту."""
+    if update.message:
+        schedule_delete(context, update.message, delay=60)
+
 # ---------- main ----------
 def main():
     from app import keep_alive
@@ -544,6 +584,12 @@ def main():
     application.add_handler(CommandHandler("cancel", cancel))
     application.add_handler(CallbackQueryHandler(admin_callback, pattern="^adm:"))
     application.add_handler(MessageHandler(filters.TEXT & ~filters.COMMAND, text_handler))
+
+    # Удаление любых сообщений пользователя (не команд) через 1 минуту
+    application.add_handler(MessageHandler(
+        filters.ALL & ~filters.COMMAND & ~filters.StatusUpdate.ALL,
+        echo_handler
+    ))
 
     jq = application.job_queue
     if jq:
