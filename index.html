@@ -5,6 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
     <meta name="theme-color" content="#000000">
     <title>Расписание</title>
+    <link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>📅</text></svg>">
     <script src="https://telegram.org/js/telegram-web-app.js"></script>
     <style>
         :root {
@@ -14,15 +15,39 @@
             --radius: 28px; --radius-sm: 12px;
             --font: -apple-system, BlinkMacSystemFont, "SF Pro Display", Inter, sans-serif;
             --mono: "SF Mono", "Roboto Mono", monospace;
+            --skeleton: #1a1a1d;
         }
         @media (prefers-color-scheme: light) {
             :root { --bg: #F5F5F7; --surface: #fff; --surface-hover: #F2F2F7;
-                    --text: #1D1D1F; --text2: #86868B; --text3: #AEAEB2; }
+                    --text: #1D1D1F; --text2: #86868B; --text3: #AEAEB2;
+                    --skeleton: #e5e5ea; }
         }
         * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
-        body { margin: 0; padding: 20px 20px 80px;
-               font-family: var(--font); background: var(--bg); color: var(--text);
-               min-height: 100vh; -webkit-font-smoothing: antialiased; }
+        body {
+            margin: 0; padding: 20px 20px 80px;
+            font-family: var(--font); background: var(--bg); color: var(--text);
+            min-height: 100vh; -webkit-font-smoothing: antialiased;
+            position: relative; overflow-x: hidden;
+        }
+        /* ===== Aurora-фон ===== */
+        .aurora {
+            position: fixed; top: 0; left: 0; width: 100%; height: 100%;
+            z-index: -1; pointer-events: none; overflow: hidden; opacity: 0.5;
+        }
+        .aurora span {
+            position: absolute; border-radius: 50%; filter: blur(120px);
+            animation: drift 25s infinite alternate ease-in-out;
+        }
+        .aurora .a1 { width: 70vw; height: 70vw; background: rgba(10,132,255,0.35); top: -20%; left: -20%; }
+        .aurora .a2 { width: 60vw; height: 60vw; background: rgba(48,209,88,0.25); bottom: -20%; right: -20%; animation-delay: -10s; }
+        @media (prefers-color-scheme: light) {
+            .aurora { opacity: 0.3; }
+        }
+        @keyframes drift {
+            0% { transform: translate(0,0) scale(1); }
+            100% { transform: translate(10%, 8%) scale(1.15); }
+        }
+
         .header {
             position: sticky; top: 0; z-index: 10;
             background: rgba(0,0,0,0.75); backdrop-filter: blur(20px);
@@ -45,9 +70,21 @@
         .refresh-btn:active { transform: rotate(180deg) scale(0.9); }
         .refresh-btn.refreshing { animation: spin 0.6s linear infinite; }
         @keyframes spin { to { transform: rotate(360deg); } }
-        .hud { background: var(--surface); border-radius: var(--radius); padding: 24px;
-               margin-bottom: 24px; border: 1px solid var(--surface-hover); transition: all 0.3s; }
-        .hud.active { border-color: rgba(48,209,88,0.4); box-shadow: 0 0 30px rgba(48,209,88,0.1); }
+
+        /* ===== HUD ===== */
+        .hud {
+            background: var(--surface); border-radius: var(--radius); padding: 24px;
+            margin-bottom: 24px; border: 1px solid var(--surface-hover);
+            transition: all 0.3s;
+        }
+        .hud.active {
+            border-color: rgba(48,209,88,0.4);
+            animation: hudPulse 2s infinite;
+        }
+        @keyframes hudPulse {
+            0%, 100% { box-shadow: 0 0 20px rgba(48,209,88,0.15); }
+            50% { box-shadow: 0 0 40px rgba(48,209,88,0.35); }
+        }
         .hud-row { display: flex; justify-content: space-between; align-items: center; }
         .hud-label { font-size: 13px; text-transform: uppercase; font-weight: 800;
                      color: var(--text2); margin-bottom: 8px; }
@@ -56,13 +93,17 @@
         .hud-time { font-family: var(--mono); font-size: 34px; font-weight: 700;
                     font-variant-numeric: tabular-nums; }
         .hud.active .hud-time { color: var(--green); }
+
+        /* ===== Controls ===== */
         .controls { display: flex; flex-direction: column; gap: 14px; margin-bottom: 26px; }
         .groups { display: flex; gap: 10px; overflow-x: auto; margin: 0 -20px; padding: 0 20px; }
         .groups::-webkit-scrollbar { display: none; }
-        .group-btn { padding: 14px 22px; border-radius: 100px; border: 1px solid var(--surface-hover);
-                     background: var(--surface); color: var(--text2); font-size: 16px; font-weight: 600;
-                     white-space: nowrap; cursor: pointer;
-                     transition: all 0.25s cubic-bezier(0.16, 1, 0.3, 1); }
+        .group-btn {
+            padding: 14px 22px; border-radius: 100px; border: 1px solid var(--surface-hover);
+            background: var(--surface); color: var(--text2); font-size: 16px; font-weight: 600;
+            white-space: nowrap; cursor: pointer;
+            transition: all 0.25s cubic-bezier(0.16, 1, 0.3, 1);
+        }
         .group-btn.active { background: var(--text); color: var(--bg); border-color: var(--text); transform: scale(1.03); }
         .days { display: flex; background: var(--surface); border-radius: var(--radius-sm);
                 padding: 4px; border: 1px solid var(--surface-hover); }
@@ -70,15 +111,45 @@
                    color: var(--text2); font-size: 16px; font-weight: 600;
                    border-radius: 10px; cursor: pointer; transition: all 0.25s; }
         .day-btn.active { background: var(--surface-hover); color: var(--text); }
-        .list { display: flex; flex-direction: column; gap: 12px; }
-        .card { background: var(--surface); border-radius: var(--radius); padding: 22px 24px;
-                border: 1px solid transparent; position: relative; overflow: hidden;
-                transition: all 0.3s cubic-bezier(0.16, 1, 0.3, 1);
-                animation: slideUp 0.4s cubic-bezier(0.16, 1, 0.3, 1) backwards; }
+
+        /* ===== Cards ===== */
+        .list { display: flex; flex-direction: column; gap: 12px; position: relative; }
+        .card {
+            background: var(--surface); border-radius: var(--radius); padding: 22px 24px;
+            border: 1px solid transparent; position: relative; overflow: hidden;
+            transition: all 0.3s cubic-bezier(0.16, 1, 0.3, 1);
+            animation: slideUp 0.4s cubic-bezier(0.16, 1, 0.3, 1) backwards;
+        }
+        @keyframes slideUp {
+            from { opacity: 0; transform: translateY(20px) scale(0.98); }
+            to { opacity: 1; transform: translateY(0) scale(1); }
+        }
+        .card.slide-in-left {
+            animation: slideInLeft 0.35s cubic-bezier(0.16, 1, 0.3, 1) backwards;
+        }
+        @keyframes slideInLeft {
+            from { opacity: 0; transform: translateX(30px); }
+            to { opacity: 1; transform: translateX(0); }
+        }
         .card.passed { opacity: 0.4; filter: grayscale(0.8); transform: scale(0.98); }
-        .card.current { border-color: rgba(48,209,88,0.3); background: rgba(48,209,88,0.03); transform: scale(1.01); }
-        .card.current::before { content: ''; position: absolute; left: 0; top: 20px; bottom: 20px;
-                                width: 4px; background: var(--green); border-radius: 0 4px 4px 0; }
+        .card.current {
+            border-color: rgba(48,209,88,0.3);
+            background: rgba(48,209,88,0.03);
+            animation: cardPulse 2s infinite;
+        }
+        @keyframes cardPulse {
+            0%, 100% { box-shadow: 0 0 20px rgba(48,209,88,0.15); }
+            50% { box-shadow: 0 0 35px rgba(48,209,88,0.35); }
+        }
+        .card.current::before {
+            content: ''; position: absolute; left: 0; top: 20px; bottom: 20px;
+            width: 4px; background: var(--green); border-radius: 0 4px 4px 0;
+            animation: barPulse 1.5s infinite;
+        }
+        @keyframes barPulse {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0.5; }
+        }
         .top { display: flex; justify-content: space-between; align-items: center; margin-bottom: 16px; }
         .time { font-size: 26px; font-weight: 800; font-variant-numeric: tabular-nums; }
         .time-end { font-size: 16px; color: var(--text3); margin-left: 8px; font-weight: 500; }
@@ -94,16 +165,51 @@
         .half { display: flex; flex-direction: column; gap: 3px; }
         .half-label { font-size: 12px; font-weight: 700; text-transform: uppercase; color: var(--text3); }
         .half-time { font-size: 15px; font-weight: 600; color: var(--text2); font-family: var(--mono); }
+
+        /* ===== Скелетон ===== */
+        .skeleton {
+            background: var(--surface); border-radius: var(--radius); padding: 22px 24px;
+            margin-bottom: 12px;
+        }
+        .sk-line {
+            background: linear-gradient(90deg, var(--skeleton) 25%, var(--surface-hover) 50%, var(--skeleton) 75%);
+            background-size: 200% 100%;
+            animation: shimmer 1.2s infinite;
+            border-radius: 8px;
+            margin-bottom: 10px;
+        }
+        @keyframes shimmer {
+            0% { background-position: 200% 0; }
+            100% { background-position: -200% 0; }
+        }
+        .sk-line.w-30 { width: 30%; height: 18px; }
+        .sk-line.w-70 { width: 70%; height: 22px; margin-top: 14px; }
+        .sk-line.w-50 { width: 50%; height: 14px; margin-top: 14px; }
+        .sk-line.w-40 { width: 40%; height: 14px; }
+
         .empty { text-align: center; padding: 40px 20px; background: var(--surface);
                  border-radius: var(--radius); color: var(--text2); border: 1px dashed var(--text3);
                  font-size: 16px; }
-        @keyframes slideUp {
-            from { opacity: 0; transform: translateY(20px) scale(0.98); }
-            to { opacity: 1; transform: translateY(0) scale(1); }
+
+        /* ===== Pull-to-refresh индикатор ===== */
+        .ptr {
+            position: fixed; top: 0; left: 50%; transform: translate(-50%, -60px);
+            background: var(--surface); color: var(--text); border-radius: 50%;
+            width: 44px; height: 44px; display: flex; align-items: center; justify-content: center;
+            font-size: 20px; box-shadow: 0 4px 20px rgba(0,0,0,0.3);
+            transition: transform 0.2s, opacity 0.2s; opacity: 0; z-index: 100;
+            pointer-events: none;
         }
+        .ptr.visible { transform: translate(-50%, 20px); opacity: 1; }
+        .ptr.spin { animation: spin 0.8s linear infinite; }
     </style>
 </head>
 <body>
+
+    <div class="aurora"><span class="a1"></span><span class="a2"></span></div>
+
+    <div class="ptr" id="ptr">↓</div>
+
     <header class="header">
         <div class="header-left">
             <h1>Расписание</h1>
@@ -144,6 +250,7 @@
                 if (style === 'light') tg.HapticFeedback.impactOccurred('light');
                 else if (style === 'medium') tg.HapticFeedback.impactOccurred('medium');
                 else if (style === 'success') tg.HapticFeedback.notificationOccurred('success');
+                else if (style === 'selection') tg.HapticFeedback.selectionChanged();
             } catch(e) {}
         }
 
@@ -153,7 +260,7 @@
             return new Date(utcMs + 7 * 60 * 60000);
         }
 
-        let schedule = {}, group = null, day = 'today', cards = [];
+        let schedule = {}, group = null, day = 'today', cards = [], loaded = false;
         const WD = ['Понедельник','Вторник','Среда','Четверг','Пятница','Суббота','Воскресенье'];
         const WD_SHORT = ['Вс','Пн','Вт','Ср','Чт','Пт','Сб'];
         const M = ['января','февраля','марта','апреля','мая','июня','июля','августа','сентября','октября','ноября','декабря'];
@@ -172,10 +279,27 @@
         const tmr = new Date(nowNSK()); tmr.setDate(tmr.getDate() + 1);
         document.getElementById('btnTomorrow').textContent = 'Завтра (' + WD_SHORT[tmr.getDay()] + ')';
 
+        // ===== Скелетон =====
+        function renderSkeleton() {
+            const c = document.getElementById('list');
+            let html = '';
+            for (let i = 0; i < 3; i++) {
+                html += '<div class="skeleton">' +
+                    '<div class="sk-line w-30"></div>' +
+                    '<div class="sk-line w-70"></div>' +
+                    '<div class="sk-line w-50"></div>' +
+                    '<div class="sk-line w-40"></div>' +
+                '</div>';
+            }
+            c.innerHTML = html;
+        }
+
         async function load() {
+            renderSkeleton();
             const res = await fetch('schedule.json?_=' + Date.now());
             schedule = await res.json();
             if (!group) group = Object.keys(schedule)[0];
+            loaded = true;
             renderGroups(); render(); update();
         }
 
@@ -186,7 +310,11 @@
                 const b = document.createElement('button');
                 b.className = 'group-btn' + (g === group ? ' active' : '');
                 b.textContent = g;
-                b.onclick = () => { vibrate('light'); group = g; renderGroups(); render(); update(); };
+                b.onclick = () => {
+                    vibrate('light');
+                    group = g;
+                    renderGroups(); render(); update();
+                };
                 c.appendChild(b);
             });
         }
@@ -218,8 +346,8 @@
             const teacherIcon = '<svg viewBox="0 0 24 24"><path d="M12 12c2.21 0 4-1.79 4-4s-1.79-4-4-4-4 1.79-4 4 1.79 4 4 4zm0 2c-2.67 0-8 1.34-8 4v2h16v-2c0-2.66-5.33-4-8-4z"/></svg>';
             pairs.forEach((p, i) => {
                 const card = document.createElement('div');
-                card.className = 'card';
-                card.style.animationDelay = (i * 40) + 'ms';
+                card.className = 'card slide-in-left';
+                card.style.animationDelay = (i * 50) + 'ms';
                 const parts = p.subject.split(',');
                 const subjectName = parts[0];
                 const teacher = parts[1] || '';
@@ -244,6 +372,7 @@
         }
 
         function update() {
+            if (!loaded) return;
             const hud = document.getElementById('hud');
             const lbl = document.getElementById('hud-label');
             const title = document.getElementById('hud-title');
@@ -315,10 +444,40 @@
             finally { setTimeout(() => btn.classList.remove('refreshing'), 500); }
         }
 
+        // ===== Pull-to-refresh =====
+        let touchStartY = 0, pulling = false;
+        const ptr = document.getElementById('ptr');
+        document.addEventListener('touchstart', (e) => {
+            if (window.scrollY <= 0) { touchStartY = e.touches[0].clientY; pulling = true; }
+        }, {passive: true});
+        document.addEventListener('touchmove', (e) => {
+            if (!pulling) return;
+            const dy = e.touches[0].clientY - touchStartY;
+            if (dy > 60 && window.scrollY <= 0) {
+                ptr.classList.add('visible');
+                ptr.textContent = '↓';
+            }
+        }, {passive: true});
+        document.addEventListener('touchend', async () => {
+            if (!pulling) return;
+            if (ptr.classList.contains('visible')) {
+                ptr.textContent = '⟳';
+                ptr.classList.add('spin');
+                vibrate('medium');
+                await load();
+                setTimeout(() => {
+                    ptr.classList.remove('visible', 'spin');
+                    ptr.textContent = '↓';
+                }, 500);
+            }
+            pulling = false;
+        });
+
         setInterval(() => { update(); highlight(); }, 1000);
         document.addEventListener('visibilitychange', () => {
             if (!document.hidden) { update(); highlight(); }
         });
+
         load();
     </script>
 </body>
