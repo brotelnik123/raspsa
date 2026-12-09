@@ -68,28 +68,20 @@
             to { opacity: 1; transform: translateY(0); }
         }
 
-        .now-line {
-            margin-top: 8px;
-            font-size: 14px;
-            font-weight: 500;
-            color: var(--text2);
-            min-height: 20px;
-            animation: slideDown 0.6s var(--ease) 0.1s backwards;
-        }
-        .now-line strong { color: var(--text); font-weight: 600; }
-
+        /* Даты */
         .dates {
-            margin-top: 4px;
+            margin-top: 8px;
             font-size: 13px;
             color: var(--text3);
             font-weight: 500;
             line-height: 1.5;
-            animation: slideDown 0.6s var(--ease) 0.15s backwards;
+            animation: slideDown 0.6s var(--ease) 0.1s backwards;
         }
         .dates span { display: block; }
 
+        /* До сессии (перенесено сюда) */
         .session {
-            margin-top: 10px;
+            margin-top: 12px;
             display: inline-flex; align-items: center; gap: 6px;
             padding: 6px 12px;
             border-radius: 100px;
@@ -97,7 +89,7 @@
             font-size: 12.5px;
             font-weight: 600;
             color: var(--text2);
-            animation: slideDown 0.6s var(--ease) 0.2s backwards;
+            animation: slideDown 0.6s var(--ease) 0.15s backwards;
         }
         .session b { color: var(--text); }
 
@@ -342,7 +334,6 @@
 
     <header class="header">
         <h1 id="mainTitle">Расписание</h1>
-        <div class="now-line" id="nowLine"></div>
         <div class="dates" id="dates"></div>
         <div class="session" id="session"></div>
     </header>
@@ -548,12 +539,10 @@
             const title = document.getElementById('hud-title');
             const sub = document.getElementById('hud-sub');
             const bar = document.getElementById('progressBar');
-            const nowLine = document.getElementById('nowLine');
 
             hud.classList.remove('active');
             document.getElementById('hud-time').textContent = '';
             bar.style.width = '0%';
-            nowLine.innerHTML = '';
 
             const pairs = pairsFor();
             if (!pairs.length) {
@@ -566,7 +555,6 @@
                 lbl.textContent = 'ЗАВТРА';
                 title.textContent = pairs[0].subject.split(',')[0];
                 sub.textContent = 'Начало в ' + pairs[0].start;
-                nowLine.innerHTML = 'Завтра: <strong>' + pairs[0].subject.split(',')[0] + '</strong> в ' + pairs[0].start;
                 return;
             }
 
@@ -593,7 +581,6 @@
                 title.textContent = cur.subject.split(',')[0];
                 sub.textContent = cur.room;
                 setTimer(m + ':' + String(s2).padStart(2, '0'));
-                nowLine.innerHTML = 'Сейчас: <strong>' + cur.subject.split(',')[0] + '</strong> · до ' + cur.end;
             } else if (nxt) {
                 const s = parseT(nxt.start);
                 const diff = Math.max(0, Math.floor((s - now) / 1000));
@@ -602,12 +589,10 @@
                 title.textContent = nxt.subject.split(',')[0];
                 sub.textContent = 'В ' + nxt.start;
                 setTimer('-' + (h > 0 ? h + 'ч ' : '') + m + 'м');
-                nowLine.innerHTML = 'Следующая: <strong>' + nxt.subject.split(',')[0] + '</strong> · в ' + nxt.start;
             } else {
                 lbl.textContent = 'ЗАВЕРШЕНО';
                 title.textContent = 'Пар больше нет';
                 sub.textContent = 'Отдыхай';
-                // nowLine остаётся пустым — как просили
             }
         }
 
@@ -653,11 +638,8 @@
             const dx = (e.changedTouches[0].clientX - startX);
             listEl.style.transition = 'transform 0.3s cubic-bezier(0.16, 1, 0.3, 1)';
             listEl.style.transform = 'translateX(0)';
-            if (dx > 60 && day === 'tomorrow') {
-                switchDay('today');
-            } else if (dx < -60 && day === 'today') {
-                switchDay('tomorrow');
-            }
+            if (dx > 60 && day === 'tomorrow') switchDay('today');
+            else if (dx < -60 && day === 'today') switchDay('tomorrow');
         });
 
         setInterval(() => { updateHUD(); highlight(); }, 1000);
