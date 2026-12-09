@@ -522,12 +522,11 @@
             highlight();
         }
 
+        // Убрана вспышка — просто обновляем текст
         function setTimer(txt) {
             const el = document.getElementById('hud-time');
             if (el.textContent !== txt) {
                 el.textContent = txt;
-                el.style.textShadow = '0 0 20px var(--green)';
-                setTimeout(() => { el.style.textShadow = ''; }, 300);
             }
         }
 
