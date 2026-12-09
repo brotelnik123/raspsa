@@ -16,12 +16,10 @@
             --surface: rgba(26, 26, 30, 0.68);
             --surface-hi: rgba(38, 38, 44, 0.85);
             --stroke: rgba(255, 255, 255, 0.08);
-            --stroke-strong: rgba(255, 255, 255, 0.14);
             --text: #ffffff;
             --text2: #b0b0b8;
             --text3: #6e6e73;
             --green: #30d158;
-            --blue: #4a8dff;
             --gold: #ffd60a;
             --radius-xl: 28px;
             --radius-lg: 20px;
@@ -41,7 +39,6 @@
             background: var(--bg);
             color: var(--text);
             -webkit-font-smoothing: antialiased;
-            -moz-osx-font-smoothing: grayscale;
             overflow-x: hidden;
         }
 
@@ -49,8 +46,7 @@
             padding: 0 18px 100px;
             background-image:
                 radial-gradient(ellipse 60% 40% at 0% 0%, var(--bg-accent-1), transparent 60%),
-                radial-gradient(ellipse 50% 40% at 100% 100%, var(--bg-accent-2), transparent 60%),
-                radial-gradient(ellipse 40% 30% at 50% 50%, var(--bg-accent-3), transparent 70%);
+                radial-gradient(ellipse 50% 40% at 100% 100%, var(--bg-accent-2), transparent 60%);
             background-attachment: fixed;
             position: relative;
         }
@@ -60,8 +56,8 @@
             position: sticky;
             top: 0;
             z-index: 30;
-            padding: 26px 0 18px;
-            margin: 0 -18px 24px;
+            padding: 26px 0 16px;
+            margin: 0 -18px 16px;
             padding-left: 22px;
             padding-right: 22px;
             background: linear-gradient(180deg, rgba(7, 7, 10, 0.92) 0%, rgba(7, 7, 10, 0.75) 100%);
@@ -80,51 +76,101 @@
             -webkit-text-fill-color: transparent;
             background-clip: text;
         }
-        .status {
-            margin-top: 12px;
-            display: flex;
-            align-items: center;
-            gap: 10px;
-            font-size: 15px;
-            font-weight: 500;
-            color: var(--text2);
-            min-height: 22px;
-        }
-        .status .dot {
-            width: 9px;
-            height: 9px;
-            border-radius: 50%;
-            background: var(--text3);
-            flex-shrink: 0;
-            transition: all 0.3s var(--ease);
-        }
-        .status.active .dot {
-            background: var(--green);
-            box-shadow: 0 0 12px rgba(48, 209, 88, 0.9), 0 0 4px rgba(48, 209, 88, 1);
-            animation: dotPulse 1.8s var(--ease) infinite;
-        }
-        @keyframes dotPulse {
-            0%, 100% { transform: scale(1); opacity: 1; }
-            50% { transform: scale(1.5); opacity: 0.5; }
-        }
-        .status strong { color: var(--text); font-weight: 600; }
-        .status.active strong { color: var(--green); }
         .dates {
-            margin-top: 8px;
-            font-size: 13.5px;
+            margin-top: 6px;
+            font-size: 14px;
             color: var(--text3);
             font-weight: 500;
-            letter-spacing: -0.1px;
             line-height: 1.5;
         }
         .dates span { display: block; }
+
+        /* ==== БОЛЬШОЙ HUD С ТАЙМЕРОМ ==== */
+        .hud {
+            background: var(--surface);
+            backdrop-filter: blur(24px) saturate(180%);
+            -webkit-backdrop-filter: blur(24px) saturate(180%);
+            border: 1px solid var(--stroke);
+            border-radius: var(--radius-xl);
+            padding: 22px 24px;
+            margin-bottom: 20px;
+            position: relative;
+            overflow: hidden;
+            transition: all 0.4s var(--ease);
+            animation: cardIn 0.5s var(--ease) backwards;
+        }
+        .hud.active {
+            border-color: rgba(48, 209, 88, 0.35);
+            background: linear-gradient(180deg, rgba(48, 209, 88, 0.12) 0%, rgba(48, 209, 88, 0.02) 100%);
+        }
+        .hud.active::after {
+            content: '';
+            position: absolute;
+            inset: -80px;
+            background: radial-gradient(
+                ellipse at center,
+                rgba(48, 209, 88, 0.3) 0%,
+                rgba(48, 209, 88, 0.08) 40%,
+                transparent 70%
+            );
+            filter: blur(24px);
+            z-index: -1;
+            animation: glow 3s var(--ease) infinite;
+        }
+        @keyframes glow {
+            0%, 100% { opacity: 0.6; transform: scale(1); }
+            50% { opacity: 1; transform: scale(1.05); }
+        }
+
+        .hud-label {
+            font-size: 12.5px;
+            text-transform: uppercase;
+            font-weight: 800;
+            letter-spacing: 0.5px;
+            color: var(--text2);
+            margin-bottom: 8px;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+        .hud.active .hud-label { color: var(--green); }
+
+        .hud-row {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 16px;
+        }
+        .hud-title {
+            font-size: 24px;
+            font-weight: 800;
+            line-height: 1.2;
+            letter-spacing: -0.5px;
+            margin-bottom: 4px;
+        }
+        .hud-sub {
+            font-size: 15px;
+            font-weight: 500;
+            color: var(--text2);
+        }
+        .hud-timer {
+            font-family: var(--mono);
+            font-size: 36px;
+            font-weight: 800;
+            letter-spacing: -1px;
+            font-variant-numeric: tabular-nums;
+            white-space: nowrap;
+            color: var(--text);
+            line-height: 1;
+        }
+        .hud.active .hud-timer { color: var(--green); }
 
         /* ==== УПРАВЛЕНИЕ ==== */
         .controls {
             display: flex;
             flex-direction: column;
-            gap: 14px;
-            margin-bottom: 26px;
+            gap: 12px;
+            margin-bottom: 24px;
         }
         .groups {
             display: flex;
@@ -148,18 +194,14 @@
             white-space: nowrap;
             cursor: pointer;
             transition: all 0.25s var(--ease);
-            letter-spacing: -0.2px;
         }
-        .group-btn:active { transform: scale(0.97); }
         .group-btn.active {
             background: linear-gradient(180deg, #ffffff 0%, #dcdce0 100%);
             color: #000;
             border-color: transparent;
-            box-shadow: 0 4px 20px rgba(255, 255, 255, 0.18);
-            transform: scale(1.02);
+            box-shadow: 0 4px 20px rgba(255, 255, 255, 0.15);
         }
 
-        /* ==== ПЕРЕКЛЮЧАТЕЛЬ ДНЕЙ ==== */
         .days {
             display: flex;
             background: rgba(255, 255, 255, 0.04);
@@ -168,8 +210,6 @@
             border: 1px solid rgba(255, 255, 255, 0.06);
             border-radius: 14px;
             padding: 4px;
-            position: relative;
-            overflow: hidden;
         }
         .day-btn {
             flex: 1;
@@ -181,21 +221,17 @@
             font-weight: 600;
             border-radius: 10px;
             cursor: pointer;
-            transition: all 0.3s cubic-bezier(0.16, 1, 0.3, 1);
-            letter-spacing: -0.2px;
-            position: relative;
-            z-index: 1;
+            transition: all 0.3s var(--ease);
         }
         .day-btn.active {
             background: rgba(255, 255, 255, 0.1);
             color: var(--text);
-            box-shadow: 0 1px 2px rgba(0, 0, 0, 0.15);
         }
-        .day-btn:active { transform: scale(0.97); }
         .day-btn span {
             font-size: 13px;
             font-weight: 500;
-            letter-spacing: 0;
+            margin-left: 6px;
+            opacity: 0.5;
         }
 
         /* ==== СПИСОК ==== */
@@ -203,7 +239,6 @@
             display: flex;
             flex-direction: column;
             gap: 12px;
-            position: relative;
         }
 
         /* ==== КАРТОЧКА ==== */
@@ -211,59 +246,23 @@
             position: relative;
             display: flex;
             gap: 16px;
-            padding: 20px 20px 20px 18px;
+            padding: 20px;
             background: var(--surface);
             backdrop-filter: blur(24px) saturate(180%);
             -webkit-backdrop-filter: blur(24px) saturate(180%);
             border: 1px solid var(--stroke);
             border-radius: var(--radius-xl);
-            overflow: hidden;
             transition: all 0.4s var(--ease);
             animation: cardIn 0.5s var(--ease) backwards;
-        }
-        .card::after {
-            content: '';
-            position: absolute;
-            top: 0;
-            left: 12px;
-            right: 12px;
-            height: 1px;
-            background: linear-gradient(90deg, transparent 0%, rgba(255, 255, 255, 0.18) 50%, transparent 100%);
-            pointer-events: none;
         }
         @keyframes cardIn {
             from { opacity: 0; transform: translateY(16px) scale(0.97); }
             to { opacity: 1; transform: translateY(0) scale(1); }
         }
-        .card.passed {
-            opacity: 0.32;
-            filter: grayscale(0.8);
-            transform: scale(0.985);
-        }
+        .card.passed { opacity: 0.32; filter: grayscale(0.8); }
         .card.current {
             border-color: rgba(48, 209, 88, 0.35);
             background: linear-gradient(180deg, rgba(48, 209, 88, 0.10) 0%, rgba(48, 209, 88, 0.02) 100%);
-            isolation: isolate;
-            overflow: visible;
-        }
-        .card.current::before {
-            content: '';
-            position: absolute;
-            inset: -100px;
-            background: radial-gradient(
-                ellipse at center,
-                rgba(48, 209, 88, 0.28) 0%,
-                rgba(48, 209, 88, 0.08) 40%,
-                transparent 70%
-            );
-            filter: blur(24px);
-            z-index: -1;
-            animation: glow 3.2s var(--ease) infinite;
-            pointer-events: none;
-        }
-        @keyframes glow {
-            0%, 100% { opacity: 0.55; transform: scale(1); }
-            50% { opacity: 1; transform: scale(1.06); }
         }
 
         .num {
@@ -272,339 +271,100 @@
             height: 46px;
             border-radius: 16px;
             background: rgba(255, 255, 255, 0.06);
-            border: 1px solid rgba(255, 255, 255, 0.06);
             display: flex;
             align-items: center;
             justify-content: center;
             font-size: 19px;
             font-weight: 800;
             color: var(--text2);
-            font-variant-numeric: tabular-nums;
-            letter-spacing: -0.5px;
-            transition: all 0.3s var(--ease);
         }
         .card.current .num {
             background: linear-gradient(180deg, rgba(48, 209, 88, 0.35), rgba(48, 209, 88, 0.15));
-            border-color: rgba(48, 209, 88, 0.4);
             color: var(--green);
-            box-shadow: 0 0 20px rgba(48, 209, 88, 0.35);
         }
 
         .body { flex: 1; min-width: 0; }
-
-        .subject {
-            font-size: 18px;
-            font-weight: 700;
-            line-height: 1.3;
-            letter-spacing: -0.35px;
-            color: var(--text);
-            margin-bottom: 10px;
-            overflow: hidden;
-            display: -webkit-box;
-            -webkit-line-clamp: 2;
-            -webkit-box-orient: vertical;
-        }
-
-        .time-row {
-            display: flex;
-            align-items: baseline;
-            gap: 8px;
-            margin-bottom: 12px;
-            font-variant-numeric: tabular-nums;
-        }
-        .time-start {
-            font-family: var(--mono);
-            font-size: 24px;
-            font-weight: 800;
-            color: var(--text);
-            letter-spacing: -0.8px;
-            line-height: 1;
-        }
-        .time-end {
-            font-family: var(--mono);
-            font-size: 14px;
-            font-weight: 500;
-            color: var(--text3);
-        }
+        .subject { font-size: 18px; font-weight: 700; margin-bottom: 10px; }
+        .time-row { display: flex; align-items: baseline; gap: 8px; margin-bottom: 10px; }
+        .time-start { font-family: var(--mono); font-size: 24px; font-weight: 800; letter-spacing: -0.8px; }
+        .time-end { font-family: var(--mono); font-size: 14px; font-weight: 500; color: var(--text3); }
         .card.current .time-start { color: var(--green); }
 
-        .meta {
-            display: flex;
-            flex-wrap: wrap;
-            gap: 6px 14px;
-            font-size: 14px;
-            color: var(--text2);
-            line-height: 1.5;
-            letter-spacing: -0.1px;
-        }
-        .meta .item {
-            display: flex;
-            align-items: center;
-            gap: 6px;
-            min-width: 0;
-        }
-        .meta .item span {
-            overflow: hidden;
-            text-overflow: ellipsis;
-            white-space: nowrap;
-        }
-        .meta svg { width: 14px; height: 14px; fill: currentColor; opacity: 0.55; flex-shrink: 0; }
+        .meta { display: flex; flex-direction: column; gap: 6px; font-size: 14px; color: var(--text2); }
+        .meta .item { display: flex; align-items: center; gap: 8px; }
+        .meta svg { width: 14px; height: 14px; fill: currentColor; opacity: 0.6; }
 
         .halves {
-            margin-top: 14px;
-            padding-top: 14px;
+            margin-top: 12px; padding-top: 12px;
             border-top: 1px solid rgba(255, 255, 255, 0.05);
-            display: flex;
-            gap: 20px;
-            font-size: 13px;
-            color: var(--text3);
+            display: flex; gap: 20px;
+            font-size: 13px; color: var(--text3);
             font-family: var(--mono);
         }
-        .halves .half span {
-            font-family: var(--font);
-            font-weight: 600;
-            margin-right: 5px;
-            color: var(--text2);
-        }
+        .halves span { color: var(--text2); font-weight: 600; margin-right: 4px; font-family: var(--font); }
 
-        /* ==== ПУСТО ==== */
         .empty {
-            text-align: center;
-            padding: 60px 24px;
-            background: var(--surface);
-            backdrop-filter: blur(20px);
-            -webkit-backdrop-filter: blur(20px);
-            border-radius: var(--radius-xl);
-            border: 1px dashed var(--stroke-strong);
-            color: var(--text2);
+            text-align: center; padding: 50px 20px;
+            background: var(--surface); border-radius: var(--radius-xl);
+            border: 1px dashed var(--stroke); color: var(--text2);
             font-size: 16px;
-            font-weight: 500;
-            letter-spacing: -0.2px;
-        }
-        .empty::before {
-            content: '✨';
-            display: block;
-            font-size: 42px;
-            margin-bottom: 12px;
-            opacity: 0.7;
         }
 
         /* ==== СКЕЛЕТОН ==== */
-        .skeleton {
-            background: var(--surface);
-            backdrop-filter: blur(20px);
-            -webkit-backdrop-filter: blur(20px);
-            border: 1px solid var(--stroke);
-            border-radius: var(--radius-xl);
-            padding: 20px;
-            display: flex;
-            gap: 16px;
-        }
-        .sk-num {
-            width: 46px;
-            height: 46px;
-            border-radius: 16px;
-            flex-shrink: 0;
-        }
+        .skeleton { background: var(--surface); border-radius: var(--radius-xl); padding: 20px; display: flex; gap: 16px; margin-bottom: 12px; }
+        .sk-num { width: 46px; height: 46px; border-radius: 16px; flex-shrink: 0; }
         .sk-body { flex: 1; }
-        .sk-line {
-            height: 14px;
-            border-radius: 7px;
-            margin-bottom: 12px;
-        }
+        .sk-line { height: 14px; border-radius: 7px; margin-bottom: 12px; }
         .sk-line.w-35 { width: 35%; }
         .sk-line.w-75 { width: 75%; height: 18px; }
         .sk-line.w-55 { width: 55%; margin-bottom: 0; }
         .sk-num, .sk-line {
             background-image: linear-gradient(90deg, #1a1a1d 0%, #2a2a2f 50%, #1a1a1d 100%);
             background-size: 200% 100%;
-            animation: shimmer 1.4s var(--ease) infinite;
+            animation: shimmer 1.4s infinite;
         }
-        @keyframes shimmer {
-            0% { background-position: 200% 0; }
-            100% { background-position: -200% 0; }
-        }
-
-        /* ==== PULL-TO-REFRESH ==== */
-        .ptr {
-            position: fixed;
-            top: 0;
-            left: 50%;
-            transform: translate(-50%, -70px);
-            width: 48px;
-            height: 48px;
-            border-radius: 50%;
-            background: var(--surface-hi);
-            backdrop-filter: blur(20px);
-            -webkit-backdrop-filter: blur(20px);
-            border: 1px solid var(--stroke-strong);
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            color: var(--text);
-            font-size: 20px;
-            box-shadow: 0 8px 30px rgba(0, 0, 0, 0.5);
-            transition: transform 0.25s var(--ease), opacity 0.25s var(--ease);
-            opacity: 0;
-            z-index: 100;
-            pointer-events: none;
-        }
-        .ptr.visible { transform: translate(-50%, 22px); opacity: 1; }
-        .ptr.spin { animation: spin 0.9s linear infinite; }
-        @keyframes spin { to { transform: rotate(360deg); } }
-
-        /* ==== СУДНЫЙ ДЕНЬ ==== */
+        @keyframes shimmer { 0% { background-position: 200% 0; } 100% { background-position: -200% 0; } }
+        
+        /* ==== НОВОГОДНИЙ / СУДНЫЙ ДЕНЬ ==== */
         body.doom-mode {
             --bg: #0a0000;
             --surface: rgba(32, 6, 6, 0.72);
-            --surface-hi: rgba(46, 10, 10, 0.88);
-            --stroke: rgba(255, 0, 0, 0.16);
             --text: #ff6b6b;
-            --text2: #b13333;
-            --text3: #661111;
             --green: #ff0000;
-            background-image:
-                radial-gradient(ellipse 60% 40% at 0% 0%, rgba(255, 0, 0, 0.16), transparent 60%),
-                radial-gradient(ellipse 50% 40% at 100% 100%, rgba(120, 0, 0, 0.22), transparent 60%);
         }
-        body.doom-mode .header h1 {
-            background: linear-gradient(180deg, #ff3333 0%, #aa0000 100%);
-            -webkit-background-clip: text;
-            background-clip: text;
-            animation: doomShake 0.5s infinite;
-        }
-        @keyframes doomShake {
-            0%, 100% { transform: translate(0, 0); }
-            25% { transform: translate(-1px, 1px); }
-            50% { transform: translate(1px, -1px); }
-            75% { transform: translate(-1px, -1px); }
-        }
-        body.doom-mode::before {
-            content: '☠ СУДНЫЙ ДЕНЬ ☠';
-            position: fixed;
-            top: 50%;
-            left: 50%;
-            transform: translate(-50%, -50%) rotate(-11deg);
-            font-size: 16vw;
-            font-weight: 900;
-            color: rgba(255, 0, 0, 0.055);
-            pointer-events: none;
-            z-index: 0;
-            text-align: center;
-            line-height: 0.9;
-            letter-spacing: -0.06em;
-            user-select: none;
-            white-space: nowrap;
-            animation: doomText 4s infinite;
-        }
-        @keyframes doomText {
-            0%, 100% { opacity: 0.5; transform: translate(-50%, -50%) rotate(-11deg) scale(1); }
-            50% { opacity: 1; transform: translate(-50%, -50%) rotate(-11deg) scale(1.04); }
-        }
-        body.doom-mode .card.current {
-            border-color: rgba(255, 0, 0, 0.5);
-        }
-        body.doom-mode .card.current::before {
-            background: radial-gradient(
-                ellipse at center,
-                rgba(255, 0, 0, 0.4) 0%,
-                rgba(255, 0, 0, 0.1) 40%,
-                transparent 70%
-            );
-            animation: doomGlow 1.5s infinite;
-        }
-        @keyframes doomGlow {
-            0%, 100% { opacity: 0.6; transform: scale(1); }
-            50% { opacity: 1; transform: scale(1.12); }
-        }
-        body.doom-mode .card.current .num {
-            background: linear-gradient(180deg, rgba(255, 0, 0, 0.5), rgba(255, 0, 0, 0.2));
-            border-color: rgba(255, 0, 0, 0.6);
-            box-shadow: 0 0 24px rgba(255, 0, 0, 0.6);
-        }
-        body.doom-mode .day-btn.active {
-            background: rgba(255, 0, 0, 0.15);
-        }
-
-        /* ==== НОВЫЙ ГОД ==== */
+        body.doom-mode .header h1 { color: #ff0000; }
+        body.doom-mode .hud.active { border-color: #ff0000; }
+        body.doom-mode .hud.active::after { background: radial-gradient(ellipse at center, rgba(255,0,0,0.3) 0%, transparent 70%); }
+        
         body.ny-mode {
             --bg: #04100a;
             --surface: rgba(18, 36, 28, 0.7);
-            --surface-hi: rgba(26, 48, 38, 0.88);
-            --stroke: rgba(255, 215, 0, 0.12);
             --green: #2ecc71;
             --gold: #ffd60a;
-            background-image:
-                radial-gradient(ellipse 60% 40% at 0% 0%, rgba(20, 80, 50, 0.4), transparent 60%),
-                radial-gradient(ellipse 50% 40% at 100% 100%, rgba(80, 10, 10, 0.3), transparent 60%);
         }
-        body.ny-mode .header h1::after { content: ' 🎄'; font-size: 30px; }
-        body.ny-mode::before {
-            content: '';
-            position: fixed;
-            inset: 0;
-            z-index: 0;
-            pointer-events: none;
-            background-image:
-                radial-gradient(1.5px 1.5px at 20% 30%, rgba(255,255,255,0.65), transparent 60%),
-                radial-gradient(1px 1px at 70% 60%, rgba(255,255,255,0.5), transparent 60%),
-                radial-gradient(2px 2px at 40% 80%, rgba(255,255,255,0.7), transparent 60%),
-                radial-gradient(1px 1px at 85% 20%, rgba(255,255,255,0.4), transparent 60%),
-                radial-gradient(1.5px 1.5px at 10% 70%, rgba(255,255,255,0.55), transparent 60%),
-                radial-gradient(1px 1px at 55% 15%, rgba(255,255,255,0.6), transparent 60%);
-            animation: snow 24s linear infinite;
-            opacity: 0.55;
-        }
-        @keyframes snow {
-            0% { background-position: 0 0; }
-            100% { background-position: 0 100vh; }
-        }
-        body.ny-mode .group-btn.active {
-            background: linear-gradient(180deg, #ffd60a 0%, #ffaa00 100%);
-            color: #000;
-            box-shadow: 0 4px 24px rgba(255, 215, 0, 0.35);
-        }
-        body.ny-mode .day-btn.active {
-            background: rgba(255, 215, 0, 0.15);
-        }
-        body.ny-mode .card.current {
-            border-color: rgba(255, 215, 0, 0.35);
-            background: linear-gradient(180deg, rgba(255, 215, 0, 0.08) 0%, rgba(255, 215, 0, 0.01) 100%);
-        }
-        body.ny-mode .card.current::before {
-            background: radial-gradient(
-                ellipse at center,
-                rgba(255, 215, 0, 0.24) 0%,
-                rgba(255, 215, 0, 0.06) 40%,
-                transparent 70%
-            );
-        }
-        body.ny-mode .card.current .num {
-            background: linear-gradient(180deg, rgba(255, 215, 0, 0.35), rgba(255, 215, 0, 0.15));
-            border-color: rgba(255, 215, 0, 0.4);
-            color: var(--gold);
-            box-shadow: 0 0 20px rgba(255, 215, 0, 0.3);
-        }
-        body.ny-mode .card.current .time-start { color: var(--gold); }
-        body.ny-mode .status.active .dot {
-            background: var(--gold);
-            box-shadow: 0 0 12px rgba(255, 215, 0, 0.9);
-        }
-        body.ny-mode .status.active strong { color: var(--gold); }
+        body.ny-mode .group-btn.active { background: var(--gold); color: #000; }
+        body.ny-mode .hud.active { border-color: rgba(255,215,0,0.4); }
+        body.ny-mode .hud.active .hud-timer { color: var(--gold); }
     </style>
 </head>
 <body>
 
-    <div class="ptr" id="ptr">↓</div>
-
     <header class="header">
         <h1 id="mainTitle">Расписание</h1>
-        <div class="status" id="statusLine">
-            <span class="dot"></span>
-            <span id="statusText">Загрузка…</span>
-        </div>
         <div class="dates" id="dates"></div>
     </header>
+
+    <!-- ВЕРНУЛИ БОЛЬШОЙ ТАЙМЕР -->
+    <div class="hud" id="hud">
+        <div class="hud-label" id="hud-label">СИСТЕМА</div>
+        <div class="hud-row">
+            <div>
+                <div class="hud-title" id="hud-title">Загрузка...</div>
+                <div class="hud-sub" id="hud-sub">Синхронизация</div>
+            </div>
+            <div class="hud-timer" id="hud-time"></div>
+        </div>
+    </div>
 
     <div class="controls">
         <div class="groups" id="groups"></div>
@@ -619,21 +379,6 @@
     <script>
         const tg = window.Telegram?.WebApp;
         if (tg) { tg.ready(); tg.expand(); if (tg.setHeaderColor) tg.setHeaderColor('#07070a'); }
-
-        // ==== ПРАЗДНИЧНЫЕ РЕЖИМЫ ====
-        (function() {
-            const now = new Date();
-            const m = now.getMonth(), d = now.getDate();
-            if (m === 11 && d === 10) {
-                document.body.classList.add('doom-mode');
-                document.title = '⚠️ Судный день';
-                const h1 = document.getElementById('mainTitle');
-                if (h1) { h1.textContent = '⚠️ СУДНЫЙ ДЕНЬ'; h1.style.fontSize = '28px'; }
-            } else if ((m === 11 && d >= 15) || (m === 0 && d <= 15)) {
-                document.body.classList.add('ny-mode');
-                document.title = '🎄 Расписание';
-            }
-        })();
 
         function vibrate(style) {
             if (!tg || !tg.HapticFeedback) return;
@@ -666,29 +411,13 @@
             '<span>' + label(0) + '</span>' +
             '<span>' + label(1) + '</span>';
 
-        // Кнопки дней без скобок, с точкой
-        const todayIdx = nowNSK().getDay();
+        document.getElementById('btnToday').innerHTML = 'Сегодня <span>· ' + WD_SHORT[nowNSK().getDay()] + '</span>';
         const tmr = new Date(nowNSK()); tmr.setDate(tmr.getDate() + 1);
-        const tmrIdx = tmr.getDay();
-        document.getElementById('btnToday').innerHTML =
-            'Сегодня <span style="opacity:0.5;margin-left:6px;font-weight:500;">· ' + WD_SHORT[todayIdx] + '</span>';
-        document.getElementById('btnTomorrow').innerHTML =
-            'Завтра <span style="opacity:0.5;margin-left:6px;font-weight:500;">· ' + WD_SHORT[tmrIdx] + '</span>';
+        document.getElementById('btnTomorrow').innerHTML = 'Завтра <span>· ' + WD_SHORT[tmr.getDay()] + '</span>';
 
         function skeleton() {
             const c = document.getElementById('list');
-            let html = '';
-            for (let i = 0; i < 3; i++) {
-                html += '<div class="skeleton">' +
-                    '<div class="sk-num"></div>' +
-                    '<div class="sk-body">' +
-                        '<div class="sk-line w-35"></div>' +
-                        '<div class="sk-line w-75"></div>' +
-                        '<div class="sk-line w-55"></div>' +
-                    '</div>' +
-                '</div>';
-            }
-            c.innerHTML = html;
+            c.innerHTML = '<div class="skeleton"><div class="sk-num"></div><div class="sk-body"><div class="sk-line w-35"></div><div class="sk-line w-75"></div><div class="sk-line w-55"></div></div></div>'.repeat(3);
         }
 
         async function load() {
@@ -697,7 +426,7 @@
             schedule = await res.json();
             if (!group) group = Object.keys(schedule)[0];
             loaded = true;
-            renderGroups(); render(); updateStatus();
+            renderGroups(); render(); updateHUD();
         }
 
         function renderGroups() {
@@ -707,23 +436,15 @@
                 const b = document.createElement('button');
                 b.className = 'group-btn' + (g === group ? ' active' : '');
                 b.textContent = g;
-                b.onclick = () => {
-                    vibrate('light');
-                    group = g;
-                    renderGroups(); render(); updateStatus();
-                };
+                b.onclick = () => { vibrate('light'); group = g; renderGroups(); render(); updateHUD(); };
                 c.appendChild(b);
             });
         }
 
-        function dayName(offset) {
-            const d = new Date(nowNSK());
-            d.setDate(d.getDate() + offset);
-            return WD[d.getDay() === 0 ? 6 : d.getDay() - 1];
-        }
-
         function pairsFor() {
-            const dn = dayName(day === 'today' ? 0 : 1);
+            const d = new Date(nowNSK());
+            if (day === 'tomorrow') d.setDate(d.getDate() + 1);
+            const dn = WD[d.getDay() === 0 ? 6 : d.getDay() - 1];
             return (schedule[group] && schedule[group][dn]) || [];
         }
 
@@ -738,87 +459,94 @@
         const teacherIcon = '<svg viewBox="0 0 24 24"><path d="M12 12c2.21 0 4-1.79 4-4s-1.79-4-4-4-4 1.79-4 4 1.79 4 4 4zm0 2c-2.67 0-8 1.34-8 4v2h16v-2c0-2.66-5.33-4-8-4z"/></svg>';
 
         function render() {
-            const c = document.getElementById('list');
-            c.innerHTML = ''; cards = [];
+            const c = document.getElementById('list'); c.innerHTML = ''; cards = [];
             const pairs = pairsFor();
             if (!pairs.length) {
-                c.innerHTML = '<div class="empty">На ' + (day === 'today' ? 'сегодня' : 'завтра') + ' пар нет</div>';
+                c.innerHTML = '<div class="empty">На ' + (day === 'today' ? 'сегодня' : 'завтра') + ' пар нет 🎉</div>';
                 return;
             }
             pairs.forEach((p, i) => {
                 const card = document.createElement('div');
                 card.className = 'card';
                 card.style.animationDelay = (i * 45) + 'ms';
-
                 const parts = p.subject.split(',');
                 const subject = parts[0].trim();
                 const teacher = (parts[1] || '').trim();
-
                 let halves = '';
                 if (p.half1_start) {
-                    halves = '<div class="halves">' +
-                        '<div class="half"><span>1-я</span>' + p.half1_start + '–' + p.half1_end + '</div>' +
-                        '<div class="half"><span>2-я</span>' + p.half2_start + '–' + p.half2_end + '</div>' +
-                    '</div>';
+                    halves = '<div class="halves"><div><span>1-я</span>' + p.half1_start + '–' + p.half1_end + '</div><div><span>2-я</span>' + p.half2_start + '–' + p.half2_end + '</div></div>';
                 }
-
                 card.innerHTML =
                     '<div class="num">' + (p.pair_number || (i + 1)) + '</div>' +
                     '<div class="body">' +
                         '<div class="subject">' + subject + '</div>' +
-                        '<div class="time-row">' +
-                            '<span class="time-start">' + p.start + '</span>' +
-                            '<span class="time-end">– ' + p.end + '</span>' +
-                        '</div>' +
+                        '<div class="time-row"><span class="time-start">' + p.start + '</span><span class="time-end">– ' + p.end + '</span></div>' +
                         '<div class="meta">' +
-                            (teacher ? '<span class="item">' + teacherIcon + '<span>' + teacher + '</span></span>' : '') +
-                            '<span class="item">' + roomIcon + '<span>' + p.room + '</span></span>' +
-                        '</div>' +
-                        halves +
+                            (teacher ? '<div class="item">' + teacherIcon + teacher + '</div>' : '') +
+                            '<div class="item">' + roomIcon + p.room + '</div>' +
+                        '</div>' + halves +
                     '</div>';
-
                 c.appendChild(card);
                 cards.push({ el: card, data: p });
             });
             highlight();
         }
 
-        function updateStatus() {
+        // ОБНОВЛЕННЫЙ HUD
+        function updateHUD() {
             if (!loaded) return;
-            const line = document.getElementById('statusLine');
-            const txt = document.getElementById('statusText');
-            line.classList.remove('active');
+            const hud = document.getElementById('hud');
+            const lbl = document.getElementById('hud-label');
+            const title = document.getElementById('hud-title');
+            const sub = document.getElementById('hud-sub');
+            const time = document.getElementById('hud-time');
+
+            hud.classList.remove('active');
+            time.textContent = '';
             const pairs = pairsFor();
+
             if (!pairs.length) {
-                txt.innerHTML = 'Пар нет';
+                lbl.textContent = 'СВОБОДА';
+                title.textContent = 'Пар нет';
+                sub.textContent = 'Отдыхай';
                 return;
             }
+
             if (day === 'tomorrow') {
-                txt.innerHTML = 'Завтра: <strong>' + pairs[0].subject.split(',')[0] + '</strong> в ' + pairs[0].start;
+                lbl.textContent = 'ЗАВТРА';
+                title.textContent = pairs[0].subject.split(',')[0];
+                sub.textContent = 'Начало в ' + pairs[0].start;
                 return;
             }
-            const now = nowNSK();
-            let cur = null, nxt = null;
+
+            const now = nowNSK(); let cur = null, nxt = null;
             for (const p of pairs) {
                 const s = parseT(p.start), e = parseT(p.end);
                 if (now >= s && now <= e) { cur = p; break; }
                 if (now < s && !nxt) nxt = p;
             }
+
             if (cur) {
                 const e = parseT(cur.end);
                 const diff = Math.max(0, Math.floor((e - now) / 1000));
                 const m = Math.floor(diff / 60), s = diff % 60;
-                line.classList.add('active');
-                txt.innerHTML = 'Идёт: <strong>' + cur.subject.split(',')[0] + '</strong> · до конца ' +
-                    m + ':' + String(s).padStart(2, '0');
+                hud.classList.add('active');
+                lbl.textContent = 'ИДЁТ ПАРА';
+                title.textContent = cur.subject.split(',')[0];
+                sub.textContent = cur.room;
+                time.textContent = m + ':' + String(s).padStart(2, '0');
             } else if (nxt) {
                 const s = parseT(nxt.start);
                 const diff = Math.max(0, Math.floor((s - now) / 1000));
                 const h = Math.floor(diff / 3600), m = Math.floor((diff % 3600) / 60);
-                txt.innerHTML = 'Следующая: <strong>' + nxt.subject.split(',')[0] + '</strong> · через ' +
-                    (h > 0 ? h + 'ч ' : '') + m + 'м';
+                lbl.textContent = 'СЛЕДУЮЩАЯ';
+                title.textContent = nxt.subject.split(',')[0];
+                sub.textContent = 'В ' + nxt.start;
+                time.textContent = '-' + (h > 0 ? h + 'ч ' : '') + m + 'м';
             } else {
-                txt.innerHTML = 'На сегодня всё';
+                lbl.textContent = 'ЗАВЕРШЕНО';
+                title.textContent = 'На сегодня всё';
+                sub.textContent = 'До завтра!';
             }
         }
 
@@ -838,41 +566,11 @@
             vibrate('medium');
             day = d;
             document.querySelectorAll('.day-btn').forEach(b => b.classList.toggle('active', b.dataset.day === d));
-            render(); updateStatus();
+            render(); updateHUD();
         }
 
-        // Pull-to-refresh
-        let startY = 0, pulling = false;
-        const ptr = document.getElementById('ptr');
-        document.addEventListener('touchstart', (e) => {
-            if (window.scrollY <= 0) { startY = e.touches[0].clientY; pulling = true; }
-        }, { passive: true });
-        document.addEventListener('touchmove', (e) => {
-            if (!pulling) return;
-            if (e.touches[0].clientY - startY > 60 && window.scrollY <= 0) {
-                ptr.classList.add('visible');
-                ptr.textContent = '↓';
-            }
-        }, { passive: true });
-        document.addEventListener('touchend', async () => {
-            if (!pulling) return;
-            if (ptr.classList.contains('visible')) {
-                ptr.textContent = '⟳';
-                ptr.classList.add('spin');
-                vibrate('medium');
-                await load();
-                setTimeout(() => {
-                    ptr.classList.remove('visible', 'spin');
-                    ptr.textContent = '↓';
-                }, 500);
-            }
-            pulling = false;
-        });
-
-        setInterval(() => { updateStatus(); highlight(); }, 1000);
-        document.addEventListener('visibilitychange', () => {
-            if (!document.hidden) { updateStatus(); highlight(); }
-        });
+        setInterval(() => { updateHUD(); highlight(); }, 1000);
+        document.addEventListener('visibilitychange', () => { if (!document.hidden) { updateHUD(); highlight(); } });
 
         load();
     </script>
