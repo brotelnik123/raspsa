@@ -631,3 +631,39 @@
         }
 
         // Свайп между днями
+        let startX = 0, startY = 0, dragging = false;
+        const listEl = document.getElementById('list');
+        document.getElementById('swipeWrap').addEventListener('touchstart', (e) => {
+            startX = e.touches[0].clientX;
+            startY = e.touches[0].clientY;
+            dragging = true;
+            listEl.style.transition = 'none';
+        }, { passive: true });
+        document.getElementById('swipeWrap').addEventListener('touchmove', (e) => {
+            if (!dragging) return;
+            const dx = e.touches[0].clientX - startX;
+            const dy = e.touches[0].clientY - startY;
+            if (Math.abs(dx) > Math.abs(dy) && Math.abs(dx) > 10) {
+                listEl.style.transform = 'translateX(' + (dx * 0.4) + 'px)';
+            }
+        }, { passive: true });
+        document.getElementById('swipeWrap').addEventListener('touchend', (e) => {
+            if (!dragging) return;
+            dragging = false;
+            const dx = (e.changedTouches[0].clientX - startX);
+            listEl.style.transition = 'transform 0.3s cubic-bezier(0.16, 1, 0.3, 1)';
+            listEl.style.transform = 'translateX(0)';
+            if (dx > 60 && day === 'tomorrow') {
+                switchDay('today');
+            } else if (dx < -60 && day === 'today') {
+                switchDay('tomorrow');
+            }
+        });
+
+        setInterval(() => { updateHUD(); highlight(); }, 1000);
+        document.addEventListener('visibilitychange', () => { if (!document.hidden) { updateHUD(); highlight(); } });
+
+        load();
+    </script>
+</body>
+</html>
