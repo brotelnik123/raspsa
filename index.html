@@ -110,7 +110,6 @@
         .hud-wrap {
             position: sticky; top: 84px; z-index: 20;
             margin-bottom: 20px;
-            transition: all 0.4s var(--ease);
         }
         .hud {
             background: var(--surface);
@@ -180,16 +179,6 @@
             border-radius: 100px; transition: width 0.5s linear;
             box-shadow: 0 0 10px rgba(48,209,88,0.5);
         }
-        .hud.compact {
-            padding: 12px 20px;
-            border-radius: 100px;
-            display: flex; align-items: center; justify-content: space-between;
-        }
-        .hud.compact .hud-label { display: none; }
-        .hud.compact .hud-sub { display: none; }
-        .hud.compact .hud-title { font-size: 15px; margin: 0; font-weight: 600; }
-        .hud.compact .hud-timer { font-size: 18px; }
-        .hud.compact .progress-wrap { display: none; }
 
         /* ==== УПРАВЛЕНИЕ ==== */
         .controls { display: flex; flex-direction: column; gap: 12px; margin-bottom: 24px; }
@@ -522,7 +511,7 @@
             highlight();
         }
 
-        // Убрана вспышка — просто обновляем текст
+        // Без вспышки
         function setTimer(txt) {
             const el = document.getElementById('hud-time');
             if (el.textContent !== txt) {
@@ -658,13 +647,6 @@
             if (dx > 60 && day === 'tomorrow') switchDay('today');
             else if (dx < -60 && day === 'today') switchDay('tomorrow');
         });
-
-        // Сворачиваемый HUD
-        window.addEventListener('scroll', () => {
-            const hud = document.getElementById('hud');
-            if (window.scrollY > 100) hud.classList.add('compact');
-            else hud.classList.remove('compact');
-        }, { passive: true });
 
         setInterval(() => { updateHUD(); highlight(); }, 1000);
         document.addEventListener('visibilitychange', () => { if (!document.hidden) { updateHUD(); highlight(); } });
