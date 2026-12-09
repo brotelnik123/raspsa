@@ -146,25 +146,6 @@ def group_picker_kb():
         [[InlineKeyboardButton(g, callback_data=f"group:{g}")] for g in GROUPS]
     )
 
-async def ensure_menu(chat_id: int, context) -> int:
-    """Проверяет, есть ли сохранённое меню. Если нет или оно умерло — шлёт новое.
-    Возвращает message_id живого меню."""
-    last_id = context.user_data.get("menu_msg_id")
-    if last_id:
-        try:
-            # Пробуем отредактировать меню на месте
-            await context.bot.edit_message_text(
-                chat_id=chat_id, message_id=last_id,
-                text="Выбери действие:", reply_markup=MAIN_MENU
-            )
-            return last_id
-        except Exception:
-            pass  # сообщение умерло или его нельзя редактировать
-    # Шлём новое меню
-    msg = await context.bot.send_message(chat_id, "Выбери действие:", reply_markup=MAIN_MENU)
-    context.user_data["menu_msg_id"] = msg.message_id
-    return msg.message_id
-
 async def require_group(chat_id: int, context, msg: Message = None) -> bool:
     g = context.user_data.get("group")
     if g: return True
@@ -194,132 +175,87 @@ async def start(update: Update, context: ContextTypes.DEFAULT_TYPE):
                 f"Твоя группа: *{g}*\n"
                 f"{today_label()}\n\n"
                 "Выбери действие:")
-        msg = await update.message.reply_text(text, reply_markup=MAIN_MENU, parse_mode="Markdown")
+        await update.message.reply_text(text, reply_markup=MAIN_MENU, parse_mode="Markdown")
     else:
         text = ("Привет! Я показываю расписание.\n"
                 f"{today_label()}\n\n"
                 "Сначала выбери свою группу:")
-        msg = await update.message.reply_text(text, reply_markup=group_picker_kb())
-    context.user_data["menu_msg_id"] = msg.message_id
+        await update.message.reply_text(text, reply_markup=group_picker_kb())
     logging.info(f"/start: удалено {deleted} старых сообщений")
 
 # ---------- Кнопки ----------
+async def choose_group(update: Update, context: ContextTypes.DEFAULT_TYPE):
+    q = update.callback_query
+    await q.answer()
+    group = q.data.split(":", 1)[1]
+    context.user_data["group"] = group
+    msg = await q.edit_message_text(f"✅ Группа *{group}* сохранена.\n\nОтправь /start, чтобы открыть меню.",
+                                    parse_mode="Markdown")
+    schedule_delete(context, msg)
+
 async def cmd_callback(update: Update, context: ContextTypes.DEFAULT_TYPE):
     q = update.callback_query
     await q.answer()
     d = q.data
     chat_id = q.message.chat_id
 
-    # Убедимся, что у пользователя есть живое меню
-    last_menu_id = await ensure_menu(chat_id, context)
-
-    # Показываем контент, редактируя меню на месте
+    # Всегда отправляем НОВОЕ сообщение и удаляем его через минуту
     if d == "cmd:today":
-        await show_today(q, context, last_menu_id)
+        g = context.user_data.get("group")
+        if not g:
+            return await q.answer("Сначала выбери группу командой /start", show_alert=True)
+        msg = await context.bot.send_message(chat_id, format_day(g, today_key(), today_label()),
+                                              parse_mode="Markdown")
+        schedule_delete(context, msg)
+
     elif d == "cmd:tomorrow":
-        await show_tomorrow(q, context, last_menu_id)
+        g = context.user_data.get("group")
+        if not g:
+            return await q.answer("Сначала выбери группу командой /start", show_alert=True)
+        msg = await context.bot.send_message(chat_id, format_day(g, tomorrow_key(), tomorrow_label()),
+                                              parse_mode="Markdown")
+        schedule_delete(context, msg)
+
     elif d == "cmd:next":
-        await show_next(q, context, last_menu_id)
-    elif d == "cmd:week":
-        await show_week(q, context, last_menu_id)
-    elif d == "cmd:now":
-        await show_now(q, context, last_menu_id)
-    elif d == "cmd:group":
-        await show_group_picker(q, context, last_menu_id)
-    elif d == "cmd:back":
-        try:
-            await context.bot.edit_message_text(
-                chat_id=chat_id, message_id=last_menu_id,
-                text="Выбери действие:", reply_markup=MAIN_MENU
-            )
-        except Exception:
-            pass
-
-async def choose_group(update: Update, context: ContextTypes.DEFAULT_TYPE):
-    q = update.callback_query
-    await q.answer()
-    group = q.data.split(":", 1)[1]
-    context.user_data["group"] = group
-    last_id = context.user_data.get("menu_msg_id")
-    text = f"✅ Группа *{group}* сохранена.\n\nВыбери действие:"
-    if last_id:
-        try:
-            await context.bot.edit_message_text(
-                chat_id=q.message.chat_id, message_id=last_id,
-                text=text, parse_mode="Markdown", reply_markup=MAIN_MENU
-            )
-            return
-        except Exception:
-            pass
-    msg = await context.bot.send_message(
-        q.message.chat_id, text, parse_mode="Markdown", reply_markup=MAIN_MENU
-    )
-    context.user_data["menu_msg_id"] = msg.message_id
-
-# ---------- Показ контента (редактируя меню) ----------
-async def _edit_or_send(context, chat_id, msg_id, text, kb=None):
-    if msg_id:
-        try:
-            await context.bot.edit_message_text(
-                chat_id=chat_id, message_id=msg_id, text=text,
-                parse_mode="Markdown", reply_markup=kb
-            )
-            return
-        except Exception:
-            pass
-    msg = await context.bot.send_message(chat_id, text, parse_mode="Markdown", reply_markup=kb)
-    context.user_data["menu_msg_id"] = msg.message_id
-
-BACK_KB = InlineKeyboardMarkup([[InlineKeyboardButton("↩ Назад", callback_data="cmd:back")]])
-
-async def show_today(q, context, msg_id):
-    if not await require_group(q.message.chat_id, context): return
-    g = context.user_data["group"]
-    await _edit_or_send(context, q.message.chat_id, msg_id,
-                        format_day(g, today_key(), today_label()), BACK_KB)
-
-async def show_tomorrow(q, context, msg_id):
-    if not await require_group(q.message.chat_id, context): return
-    g = context.user_data["group"]
-    await _edit_or_send(context, q.message.chat_id, msg_id,
-                        format_day(g, tomorrow_key(), tomorrow_label()), BACK_KB)
-
-async def show_next(q, context, msg_id):
-    if not await require_group(q.message.chat_id, context): return
-    g = context.user_data["group"]
-    _, nxt = current_and_next(g)
-    if not nxt:
-        text = "На сегодня пар больше нет."
-    else:
+        g = context.user_data.get("group")
+        if not g:
+            return await q.answer("Сначала выбери группу командой /start", show_alert=True)
+        _, nxt = current_and_next(g)
+        if not nxt:
+            msg = await context.bot.send_message(chat_id, "На сегодня пар больше нет.")
+            return schedule_delete(context, msg)
         delta = parse_start(nxt) - datetime.now(TZ)
         mins = int(delta.total_seconds() // 60)
         h, m = mins // 60, mins % 60
-        text = f"⏭ Через *{h} ч {m} мин*\n\n{format_pair(nxt)}"
-    await _edit_or_send(context, q.message.chat_id, msg_id, text, BACK_KB)
+        msg = await context.bot.send_message(
+            chat_id, f"⏭ Через *{h} ч {m} мин*\n\n{format_pair(nxt)}", parse_mode="Markdown")
+        schedule_delete(context, msg)
 
-async def show_week(q, context, msg_id):
-    if not await require_group(q.message.chat_id, context): return
-    g = context.user_data["group"]
-    await _edit_or_send(context, q.message.chat_id, msg_id, format_week(g), BACK_KB)
+    elif d == "cmd:week":
+        g = context.user_data.get("group")
+        if not g:
+            return await q.answer("Сначала выбери группу командой /start", show_alert=True)
+        msg = await context.bot.send_message(chat_id, format_week(g), parse_mode="Markdown")
+        schedule_delete(context, msg)
 
-async def show_now(q, context, msg_id):
-    if not await require_group(q.message.chat_id, context): return
-    g = context.user_data["group"]
-    cur, _ = current_and_next(g)
-    if not cur:
-        text = "Сейчас пары нет."
-    else:
+    elif d == "cmd:now":
+        g = context.user_data.get("group")
+        if not g:
+            return await q.answer("Сначала выбери группу командой /start", show_alert=True)
+        cur, _ = current_and_next(g)
+        if not cur:
+            msg = await context.bot.send_message(chat_id, "Сейчас пары нет.")
+            return schedule_delete(context, msg)
         now = datetime.now(TZ)
         end = datetime.combine(now.date(), time(*map(int, cur["end"].split(":")), tzinfo=TZ))
         mins = int((end - now).total_seconds() // 60)
-        text = f"▶️ *Идёт сейчас*, осталось {mins} мин\n\n{format_pair(cur)}"
-    await _edit_or_send(context, q.message.chat_id, msg_id, text, BACK_KB)
+        msg = await context.bot.send_message(
+            chat_id, f"▶️ *Идёт сейчас*, осталось {mins} мин\n\n{format_pair(cur)}", parse_mode="Markdown")
+        schedule_delete(context, msg)
 
-async def show_group_picker(q, context, msg_id):
-    kb = [[InlineKeyboardButton(g, callback_data=f"group:{g}")] for g in GROUPS]
-    kb.append([InlineKeyboardButton("↩ Назад", callback_data="cmd:back")])
-    await _edit_or_send(context, q.message.chat_id, msg_id,
-                        "Выбери группу:", InlineKeyboardMarkup(kb))
+    elif d == "cmd:group":
+        msg = await context.bot.send_message(chat_id, "Выбери группу:", reply_markup=group_picker_kb())
+        schedule_delete(context, msg)
 
 # ---------- Текстовые команды ----------
 async def cmd_today(update, context):
@@ -500,8 +436,7 @@ async def text_handler(update: Update, context: ContextTypes.DEFAULT_TYPE):
             if target != "all" and ud.get("group") != target: continue
             try:
                 m = await context.bot.send_message(cid, f"📢 {text}")
-                # Рассылка удаляется через 5 часов (18000 секунд)
-                schedule_delete(context, m, delay=18000)
+                schedule_delete(context, m, delay=18000)  # 5 часов
                 sent += 1
             except: pass
             await asyncio.sleep(0.05)
