@@ -184,18 +184,32 @@
         .controls { display: flex; flex-direction: column; gap: 12px; margin-bottom: 24px; }
         .groups { display: flex; gap: 8px; overflow-x: auto; margin: 0 -18px; padding: 0 18px; scrollbar-width: none; }
         .groups::-webkit-scrollbar { display: none; }
+
+        /* НОВЫЕ КНОПКИ ГРУПП */
         .group-btn {
-            padding: 12px 20px; border-radius: 100px; border: 1px solid var(--stroke);
-            background: var(--surface); color: var(--text2); font-size: 15px; font-weight: 600;
-            white-space: nowrap; cursor: pointer;
-            transition: all 0.4s cubic-bezier(0.34, 1.56, 0.64, 1);
+            padding: 12px 22px; 
+            border-radius: 100px; 
+            border: 1px solid rgba(255, 255, 255, 0.08);
+            background: rgba(255, 255, 255, 0.06);
+            backdrop-filter: blur(20px) saturate(180%);
+            -webkit-backdrop-filter: blur(20px) saturate(180%);
+            color: var(--text2); 
+            font-size: 15px; 
+            font-weight: 600;
+            white-space: nowrap; 
+            cursor: pointer;
+            transition: all 0.35s cubic-bezier(0.34, 1.56, 0.64, 1);
+            box-shadow: 0 2px 10px rgba(0, 0, 0, 0.1);
         }
+        .group-btn:active { transform: scale(0.97); }
         .group-btn.active {
-            background: linear-gradient(180deg, #ffffff 0%, #dcdce0 100%);
-            color: #000; border-color: transparent;
-            box-shadow: 0 4px 20px rgba(255,255,255,0.15);
-            transform: scale(1.05);
+            background: linear-gradient(180deg, #ffffff 0%, #e2e2e6 100%);
+            color: #000; 
+            border-color: rgba(255, 255, 255, 0.8);
+            box-shadow: 0 4px 20px rgba(255, 255, 255, 0.2), inset 0 1px 0 rgba(255,255,255,0.5);
+            transform: scale(1.02);
         }
+
         .days {
             display: flex; background: rgba(255,255,255,0.04);
             border: 1px solid rgba(255,255,255,0.06);
@@ -306,7 +320,7 @@
         /* ==== НОВОГОДНИЙ РЕЖИМ ==== */
         body.ny-mode { --bg: #04100a; --surface: rgba(18,36,28,0.7); --green: #2ecc71; --gold: #ffd60a; }
         body.ny-mode .header h1::after { content: ' 🎄'; font-size: 30px; }
-        body.ny-mode .group-btn.active { background: linear-gradient(180deg, #ffd60a 0%, #ffaa00 100%); color: #000; }
+        body.ny-mode .group-btn.active { background: linear-gradient(180deg, #ffd60a 0%, #ffaa00 100%); color: #000; border-color: #ffd60a; }
         body.ny-mode .hud.active { border-color: rgba(255,215,0,0.4); }
         body.ny-mode .hud.active .hud-timer { color: var(--gold); }
         body.ny-mode .hud.active .dot { background: var(--gold); box-shadow: 0 0 12px var(--gold); }
@@ -511,7 +525,6 @@
             highlight();
         }
 
-        // Без вспышки
         function setTimer(txt) {
             const el = document.getElementById('hud-time');
             if (el.textContent !== txt) {
