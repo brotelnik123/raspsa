@@ -8,7 +8,7 @@ from pathlib import Path
 from zoneinfo import ZoneInfo
 
 from telegram import (
-    Update, InlineKeyboardButton, InlineKeyboardMarkup, Message,
+    Update, InlineKeyboardButton, InlineKeyboardMarkup, Message, WebAppInfo,
 )
 from telegram.ext import (
     Application, CommandHandler, CallbackQueryHandler,
@@ -40,6 +40,7 @@ MONTHS_RU = ["января", "февраля", "марта", "апреля", "м
              "июля", "августа", "сентября", "октября", "ноября", "декабря"]
 
 TZ = ZoneInfo("Asia/Novosibirsk")
+WEBAPP_URL = os.getenv("WEBAPP_URL", "https://brotelnik123.github.io/raspsa/")
 
 ADMIN_IDS = {int(x) for x in os.getenv("ADMIN_IDS", "").split(",") if x.strip().isdigit()}
 def is_admin(chat_id: int) -> bool: return chat_id in ADMIN_IDS
@@ -115,21 +116,23 @@ def current_and_next(group: str):
             nxt = p; break
     return cur, nxt
 
-# ---------- Автоудаление (1 минута) ----------
+# ---------- Автоудаление ----------
 async def delete_later(context: ContextTypes.DEFAULT_TYPE):
     msg: Message = context.job.data
-    try: await msg.delete()
-    except: pass
+    try:
+        await msg.delete()
+    except Exception as e:
+        logging.debug(f"delete_later: не удалось удалить {msg.message_id}: {e}")
 
 def schedule_delete(context, msg: Message, delay: int = 60):
     if not getattr(context, "job_queue", None):
-        logging.warning("JobQueue не установлен — автоудаление не работает")
         return
     context.job_queue.run_once(delete_later, when=delay, data=msg,
                                name=f"del_{msg.message_id}")
 
-# ---------- Меню и выбор группы ----------
+# ---------- Меню ----------
 MAIN_MENU = InlineKeyboardMarkup([
+    [InlineKeyboardButton("📱 Открыть приложение", web_app=WebAppInfo(url=WEBAPP_URL))],
     [InlineKeyboardButton("📅 Сегодня", callback_data="cmd:today"),
      InlineKeyboardButton("📅 Завтра", callback_data="cmd:tomorrow")],
     [InlineKeyboardButton("⏭ Следующая", callback_data="cmd:next"),
@@ -143,10 +146,28 @@ def group_picker_kb():
         [[InlineKeyboardButton(g, callback_data=f"group:{g}")] for g in GROUPS]
     )
 
+async def ensure_menu(chat_id: int, context) -> int:
+    """Проверяет, есть ли сохранённое меню. Если нет или оно умерло — шлёт новое.
+    Возвращает message_id живого меню."""
+    last_id = context.user_data.get("menu_msg_id")
+    if last_id:
+        try:
+            # Пробуем отредактировать меню на месте
+            await context.bot.edit_message_text(
+                chat_id=chat_id, message_id=last_id,
+                text="Выбери действие:", reply_markup=MAIN_MENU
+            )
+            return last_id
+        except Exception:
+            pass  # сообщение умерло или его нельзя редактировать
+    # Шлём новое меню
+    msg = await context.bot.send_message(chat_id, "Выбери действие:", reply_markup=MAIN_MENU)
+    context.user_data["menu_msg_id"] = msg.message_id
+    return msg.message_id
+
 async def require_group(chat_id: int, context, msg: Message = None) -> bool:
     g = context.user_data.get("group")
-    if g:
-        return True
+    if g: return True
     text = "👥 Сначала выбери свою группу:"
     if msg:
         m = await msg.reply_text(text, reply_markup=group_picker_kb())
@@ -173,12 +194,13 @@ async def start(update: Update, context: ContextTypes.DEFAULT_TYPE):
                 f"Твоя группа: *{g}*\n"
                 f"{today_label()}\n\n"
                 "Выбери действие:")
-        await update.message.reply_text(text, reply_markup=MAIN_MENU, parse_mode="Markdown")
+        msg = await update.message.reply_text(text, reply_markup=MAIN_MENU, parse_mode="Markdown")
     else:
         text = ("Привет! Я показываю расписание.\n"
                 f"{today_label()}\n\n"
                 "Сначала выбери свою группу:")
-        await update.message.reply_text(text, reply_markup=group_picker_kb())
+        msg = await update.message.reply_text(text, reply_markup=group_picker_kb())
+    context.user_data["menu_msg_id"] = msg.message_id
     logging.info(f"/start: удалено {deleted} старых сообщений")
 
 # ---------- Кнопки ----------
@@ -186,115 +208,173 @@ async def cmd_callback(update: Update, context: ContextTypes.DEFAULT_TYPE):
     q = update.callback_query
     await q.answer()
     d = q.data
-    if d == "cmd:today":    await send_today(q.message.chat_id, context)
-    elif d == "cmd:tomorrow": await send_tomorrow(q.message.chat_id, context)
-    elif d == "cmd:next":   await send_next(q.message.chat_id, context)
-    elif d == "cmd:week":   await send_week(q.message.chat_id, context)
-    elif d == "cmd:now":    await send_now(q.message.chat_id, context)
-    elif d == "cmd:group":  await send_group_picker(q.message.chat_id, context)
+    chat_id = q.message.chat_id
+
+    # Убедимся, что у пользователя есть живое меню
+    last_menu_id = await ensure_menu(chat_id, context)
+
+    # Показываем контент, редактируя меню на месте
+    if d == "cmd:today":
+        await show_today(q, context, last_menu_id)
+    elif d == "cmd:tomorrow":
+        await show_tomorrow(q, context, last_menu_id)
+    elif d == "cmd:next":
+        await show_next(q, context, last_menu_id)
+    elif d == "cmd:week":
+        await show_week(q, context, last_menu_id)
+    elif d == "cmd:now":
+        await show_now(q, context, last_menu_id)
+    elif d == "cmd:group":
+        await show_group_picker(q, context, last_menu_id)
+    elif d == "cmd:back":
+        try:
+            await context.bot.edit_message_text(
+                chat_id=chat_id, message_id=last_menu_id,
+                text="Выбери действие:", reply_markup=MAIN_MENU
+            )
+        except Exception:
+            pass
 
 async def choose_group(update: Update, context: ContextTypes.DEFAULT_TYPE):
     q = update.callback_query
     await q.answer()
     group = q.data.split(":", 1)[1]
     context.user_data["group"] = group
-    msg = await q.edit_message_text(f"✅ Группа *{group}* сохранена.",
-                                    parse_mode="Markdown")
-    schedule_delete(context, msg)
-    m = await context.bot.send_message(q.message.chat_id, "Теперь выбери действие:",
-                                        reply_markup=MAIN_MENU)
-    schedule_delete(context, m)
+    last_id = context.user_data.get("menu_msg_id")
+    text = f"✅ Группа *{group}* сохранена.\n\nВыбери действие:"
+    if last_id:
+        try:
+            await context.bot.edit_message_text(
+                chat_id=q.message.chat_id, message_id=last_id,
+                text=text, parse_mode="Markdown", reply_markup=MAIN_MENU
+            )
+            return
+        except Exception:
+            pass
+    msg = await context.bot.send_message(
+        q.message.chat_id, text, parse_mode="Markdown", reply_markup=MAIN_MENU
+    )
+    context.user_data["menu_msg_id"] = msg.message_id
 
-async def send_group_picker(chat_id: int, context):
-    msg = await context.bot.send_message(chat_id, "Выбери группу:",
-                                          reply_markup=group_picker_kb())
-    schedule_delete(context, msg)
+# ---------- Показ контента (редактируя меню) ----------
+async def _edit_or_send(context, chat_id, msg_id, text, kb=None):
+    if msg_id:
+        try:
+            await context.bot.edit_message_text(
+                chat_id=chat_id, message_id=msg_id, text=text,
+                parse_mode="Markdown", reply_markup=kb
+            )
+            return
+        except Exception:
+            pass
+    msg = await context.bot.send_message(chat_id, text, parse_mode="Markdown", reply_markup=kb)
+    context.user_data["menu_msg_id"] = msg.message_id
 
-async def send_today(chat_id, context):
-    if not await require_group(chat_id, context): return
+BACK_KB = InlineKeyboardMarkup([[InlineKeyboardButton("↩ Назад", callback_data="cmd:back")]])
+
+async def show_today(q, context, msg_id):
+    if not await require_group(q.message.chat_id, context): return
     g = context.user_data["group"]
-    msg = await context.bot.send_message(chat_id, format_day(g, today_key(), today_label()),
-                                          parse_mode="Markdown")
-    schedule_delete(context, msg)
+    await _edit_or_send(context, q.message.chat_id, msg_id,
+                        format_day(g, today_key(), today_label()), BACK_KB)
 
-async def send_tomorrow(chat_id, context):
-    if not await require_group(chat_id, context): return
+async def show_tomorrow(q, context, msg_id):
+    if not await require_group(q.message.chat_id, context): return
     g = context.user_data["group"]
-    msg = await context.bot.send_message(chat_id, format_day(g, tomorrow_key(), tomorrow_label()),
-                                          parse_mode="Markdown")
-    schedule_delete(context, msg)
+    await _edit_or_send(context, q.message.chat_id, msg_id,
+                        format_day(g, tomorrow_key(), tomorrow_label()), BACK_KB)
 
-async def send_next(chat_id, context):
-    if not await require_group(chat_id, context): return
+async def show_next(q, context, msg_id):
+    if not await require_group(q.message.chat_id, context): return
     g = context.user_data["group"]
     _, nxt = current_and_next(g)
     if not nxt:
-        msg = await context.bot.send_message(chat_id, "На сегодня пар больше нет.")
+        text = "На сегодня пар больше нет."
+    else:
+        delta = parse_start(nxt) - datetime.now(TZ)
+        mins = int(delta.total_seconds() // 60)
+        h, m = mins // 60, mins % 60
+        text = f"⏭ Через *{h} ч {m} мин*\n\n{format_pair(nxt)}"
+    await _edit_or_send(context, q.message.chat_id, msg_id, text, BACK_KB)
+
+async def show_week(q, context, msg_id):
+    if not await require_group(q.message.chat_id, context): return
+    g = context.user_data["group"]
+    await _edit_or_send(context, q.message.chat_id, msg_id, format_week(g), BACK_KB)
+
+async def show_now(q, context, msg_id):
+    if not await require_group(q.message.chat_id, context): return
+    g = context.user_data["group"]
+    cur, _ = current_and_next(g)
+    if not cur:
+        text = "Сейчас пары нет."
+    else:
+        now = datetime.now(TZ)
+        end = datetime.combine(now.date(), time(*map(int, cur["end"].split(":")), tzinfo=TZ))
+        mins = int((end - now).total_seconds() // 60)
+        text = f"▶️ *Идёт сейчас*, осталось {mins} мин\n\n{format_pair(cur)}"
+    await _edit_or_send(context, q.message.chat_id, msg_id, text, BACK_KB)
+
+async def show_group_picker(q, context, msg_id):
+    kb = [[InlineKeyboardButton(g, callback_data=f"group:{g}")] for g in GROUPS]
+    kb.append([InlineKeyboardButton("↩ Назад", callback_data="cmd:back")])
+    await _edit_or_send(context, q.message.chat_id, msg_id,
+                        "Выбери группу:", InlineKeyboardMarkup(kb))
+
+# ---------- Текстовые команды ----------
+async def cmd_today(update, context):
+    if not await require_group(update.effective_chat.id, context, update.message): return
+    g = context.user_data["group"]
+    msg = await update.message.reply_text(format_day(g, today_key(), today_label()),
+                                           parse_mode="Markdown")
+    schedule_delete(context, msg)
+
+async def cmd_tomorrow(update, context):
+    if not await require_group(update.effective_chat.id, context, update.message): return
+    g = context.user_data["group"]
+    msg = await update.message.reply_text(format_day(g, tomorrow_key(), tomorrow_label()),
+                                           parse_mode="Markdown")
+    schedule_delete(context, msg)
+
+async def cmd_next(update, context):
+    if not await require_group(update.effective_chat.id, context, update.message): return
+    g = context.user_data["group"]
+    _, nxt = current_and_next(g)
+    if not nxt:
+        msg = await update.message.reply_text("На сегодня пар больше нет.")
         return schedule_delete(context, msg)
     delta = parse_start(nxt) - datetime.now(TZ)
     mins = int(delta.total_seconds() // 60)
     h, m = mins // 60, mins % 60
-    msg = await context.bot.send_message(
-        chat_id, f"⏭ Через *{h} ч {m} мин*\n\n{format_pair(nxt)}",
-        parse_mode="Markdown")
+    msg = await update.message.reply_text(
+        f"⏭ Через *{h} ч {m} мин*\n\n{format_pair(nxt)}", parse_mode="Markdown")
     schedule_delete(context, msg)
 
-async def send_now(chat_id, context):
-    if not await require_group(chat_id, context): return
+async def cmd_now(update, context):
+    if not await require_group(update.effective_chat.id, context, update.message): return
     g = context.user_data["group"]
     cur, _ = current_and_next(g)
     if not cur:
-        msg = await context.bot.send_message(chat_id, "Сейчас пары нет.")
+        msg = await update.message.reply_text("Сейчас пары нет.")
         return schedule_delete(context, msg)
     now = datetime.now(TZ)
     end = datetime.combine(now.date(), time(*map(int, cur["end"].split(":")), tzinfo=TZ))
     mins = int((end - now).total_seconds() // 60)
-    msg = await context.bot.send_message(
-        chat_id, f"▶️ *Идёт сейчас*, осталось {mins} мин\n\n{format_pair(cur)}",
-        parse_mode="Markdown")
+    msg = await update.message.reply_text(
+        f"▶️ *Идёт сейчас*, осталось {mins} мин\n\n{format_pair(cur)}", parse_mode="Markdown")
     schedule_delete(context, msg)
 
-async def send_week(chat_id, context):
-    if not await require_group(chat_id, context): return
+async def cmd_week(update, context):
+    if not await require_group(update.effective_chat.id, context, update.message): return
     g = context.user_data["group"]
-    msg = await context.bot.send_message(chat_id, format_week(g), parse_mode="Markdown")
+    msg = await update.message.reply_text(format_week(g), parse_mode="Markdown")
     schedule_delete(context, msg)
 
-# Обёртки-команды
-async def cmd_today(update, ctx):
-    if not await require_group(update.effective_chat.id, ctx, update.message): return
-    await send_today(update.effective_chat.id, ctx)
-    try: schedule_delete(ctx, update.message)
-    except: pass
-async def cmd_tomorrow(update, ctx):
-    if not await require_group(update.effective_chat.id, ctx, update.message): return
-    await send_tomorrow(update.effective_chat.id, ctx)
-    try: schedule_delete(ctx, update.message)
-    except: pass
-async def cmd_next(update, ctx):
-    if not await require_group(update.effective_chat.id, ctx, update.message): return
-    await send_next(update.effective_chat.id, ctx)
-    try: schedule_delete(ctx, update.message)
-    except: pass
-async def cmd_week(update, ctx):
-    if not await require_group(update.effective_chat.id, ctx, update.message): return
-    await send_week(update.effective_chat.id, ctx)
-    try: schedule_delete(ctx, update.message)
-    except: pass
-async def cmd_now(update, ctx):
-    if not await require_group(update.effective_chat.id, ctx, update.message): return
-    await send_now(update.effective_chat.id, ctx)
-    try: schedule_delete(ctx, update.message)
-    except: pass
-
-# ---------- АДМИНКА ----------
+# ---------- Админка ----------
 ADMIN_MENU = InlineKeyboardMarkup([
     [InlineKeyboardButton("📋 По группам", callback_data="adm:groups"),
      InlineKeyboardButton("👥 Статистика", callback_data="adm:stats")],
     [InlineKeyboardButton("📢 Рассылка", callback_data="adm:broadcast")],
-    [InlineKeyboardButton("➕ Добавить пару", callback_data="adm:add"),
-     InlineKeyboardButton("🗑 Удалить пару", callback_data="adm:remove")],
-    [InlineKeyboardButton("📄 Скопировать день", callback_data="adm:copy")],
     [InlineKeyboardButton("💾 Бэкап", callback_data="adm:backup"),
      InlineKeyboardButton("↩️ Откат", callback_data="adm:rollback")],
 ])
@@ -375,85 +455,6 @@ async def admin_callback(update, context):
             parse_mode="Markdown")
         return schedule_delete(context, msg)
 
-    if d == "adm:add":
-        context.user_data["adm_state"] = "add_group"
-        kb = [[InlineKeyboardButton(g, callback_data=f"adm:add_grp:{g}")] for g in GROUPS]
-        kb.append([InlineKeyboardButton("↩ Назад", callback_data="adm:back")])
-        msg = await q.edit_message_text("Добавляем пару. Выбери группу:",
-                                         reply_markup=InlineKeyboardMarkup(kb))
-        return schedule_delete(context, msg)
-
-    if d.startswith("adm:add_grp:"):
-        g = d.split(":", 2)[2]
-        context.user_data["adm_add"] = {"group": g}
-        kb = [[InlineKeyboardButton(day, callback_data=f"adm:add_day:{day}")]
-              for day in WEEKDAYS_RU[:6]]
-        kb.append([InlineKeyboardButton("↩ Назад", callback_data="adm:back")])
-        msg = await q.edit_message_text(f"Группа *{g}*. Выбери день:", parse_mode="Markdown",
-                                         reply_markup=InlineKeyboardMarkup(kb))
-        return schedule_delete(context, msg)
-
-    if d.startswith("adm:add_day:"):
-        day = d.split(":", 2)[2]
-        context.user_data["adm_add"]["day"] = day
-        context.user_data["adm_state"] = "add_input"
-        msg = await q.edit_message_text(
-            f"Группа *{context.user_data['adm_add']['group']}*, {day}.\n\n"
-            "Отправь данные пары в формате:\n"
-            "`номер|start|end|subject|room`\n"
-            "Например:\n"
-            "`3|12:30|14:05|Физика, Иванов И. И.|каб. 305`\n\n"
-            "Для отмены — /cancel",
-            parse_mode="Markdown")
-        return schedule_delete(context, msg)
-
-    if d == "adm:remove":
-        kb = [[InlineKeyboardButton(g, callback_data=f"adm:rm_grp:{g}")] for g in GROUPS]
-        kb.append([InlineKeyboardButton("↩ Назад", callback_data="adm:back")])
-        msg = await q.edit_message_text("Удаляем пару. Выбери группу:",
-                                         reply_markup=InlineKeyboardMarkup(kb))
-        return schedule_delete(context, msg)
-
-    if d.startswith("adm:rm_grp:"):
-        g = d.split(":", 2)[2]
-        kb = [[InlineKeyboardButton(day, callback_data=f"adm:rm_day:{g}:{day}")]
-              for day in WEEKDAYS_RU[:6]]
-        kb.append([InlineKeyboardButton("↩ Назад", callback_data="adm:back")])
-        msg = await q.edit_message_text(f"Группа *{g}*. Выбери день:", parse_mode="Markdown",
-                                         reply_markup=InlineKeyboardMarkup(kb))
-        return schedule_delete(context, msg)
-
-    if d.startswith("adm:rm_day:"):
-        _, _, g, day = d.split(":", 3)
-        pairs = SCHEDULE.get(g, {}).get(day, [])
-        if not pairs:
-            msg = await q.edit_message_text(f"Нет пар в {g} — {day}",
-                                             reply_markup=InlineKeyboardMarkup(
-                                                 [[InlineKeyboardButton("↩", callback_data="adm:back")]]))
-            return schedule_delete(context, msg)
-        kb = []
-        for i, p in enumerate(pairs):
-            kb.append([InlineKeyboardButton(
-                f"🗑 {p.get('pair_number','?')}. {p['subject'][:30]}",
-                callback_data=f"adm:rm_do:{g}:{day}:{i}")])
-        kb.append([InlineKeyboardButton("↩ Назад", callback_data="adm:back")])
-        msg = await q.edit_message_text(f"*{g} — {day}*. Что удалить?",
-                                         parse_mode="Markdown",
-                                         reply_markup=InlineKeyboardMarkup(kb))
-        return schedule_delete(context, msg)
-
-    if d.startswith("adm:rm_do:"):
-        _, _, g, day, idx = d.split(":", 4)
-        idx = int(idx)
-        backup_schedule()
-        removed = SCHEDULE[g][day].pop(idx)
-        save_schedule()
-        msg = await q.edit_message_text(
-            f"✅ Удалено: {removed['subject']}\n\n*{g} — {day}* обновлено.",
-            parse_mode="Markdown",
-            reply_markup=InlineKeyboardMarkup([[InlineKeyboardButton("↩ В админку", callback_data="adm:back")]]))
-        return schedule_delete(context, msg)
-
     if d == "adm:backup":
         name = backup_schedule()
         msg = await q.edit_message_text(f"💾 Бэкап сохранён: `{name}`",
@@ -486,11 +487,10 @@ async def admin_callback(update, context):
                                              [[InlineKeyboardButton("↩ Назад", callback_data="adm:back")]]))
         return schedule_delete(context, msg)
 
-# ---------- Ввод текста (только админ) ----------
+# ---------- Ввод текста ----------
 async def text_handler(update: Update, context: ContextTypes.DEFAULT_TYPE):
     if not is_admin(update.effective_chat.id): return
     text = update.message.text
-    state = context.user_data.get("adm_state")
 
     if context.user_data.get("adm_bcast"):
         target = context.user_data.pop("adm_bcast")
@@ -500,50 +500,23 @@ async def text_handler(update: Update, context: ContextTypes.DEFAULT_TYPE):
             if target != "all" and ud.get("group") != target: continue
             try:
                 m = await context.bot.send_message(cid, f"📢 {text}")
-                schedule_delete(context, m)
+                # Рассылка удаляется через 5 часов (18000 секунд)
+                schedule_delete(context, m, delay=18000)
                 sent += 1
             except: pass
             await asyncio.sleep(0.05)
         msg = await update.message.reply_text(f"📢 Отправлено: {sent}",
                                                reply_markup=ADMIN_MENU)
         schedule_delete(context, msg)
-        return
-
-    if state == "add_input":
-        parts = [x.strip() for x in text.split("|")]
-        if len(parts) != 5:
-            msg = await update.message.reply_text(
-                "Формат: `номер|start|end|subject|room`", parse_mode="Markdown")
-            return schedule_delete(context, msg)
-        num, start, end, subject, room = parts
-        g = context.user_data["adm_add"]["group"]
-        day = context.user_data["adm_add"]["day"]
-        new_pair = {
-            "pair_number": int(num) if num.isdigit() else 0,
-            "start": start, "end": end,
-            "subject": subject, "room": room,
-        }
-        backup_schedule()
-        SCHEDULE.setdefault(g, {}).setdefault(day, []).append(new_pair)
-        save_schedule()
-        context.user_data.pop("adm_add", None)
-        context.user_data.pop("adm_state", None)
-        msg = await update.message.reply_text(
-            f"✅ Добавлено в {g} — {day}:\n{format_pair(new_pair)}",
-            parse_mode="Markdown", reply_markup=ADMIN_MENU)
-        schedule_delete(context, msg)
 
 async def cancel(update, context):
-    context.user_data.pop("adm_state", None)
-    context.user_data.pop("adm_add", None)
     context.user_data.pop("adm_bcast", None)
     msg = await update.message.reply_text("Отменено.", reply_markup=ADMIN_MENU)
     schedule_delete(context, msg)
 
-# ---------- Удаление любых сообщений пользователя (не команд) ----------
+# ---------- echo_handler ----------
 async def echo_handler(update: Update, context: ContextTypes.DEFAULT_TYPE):
-    if update.message:
-        logging.info(f"echo_handler: удаляем через 60 сек msg_id={update.message.message_id}")
+    if update.message and not is_admin(update.effective_chat.id):
         schedule_delete(context, update.message, delay=60)
 
 # ---------- main ----------
@@ -570,16 +543,13 @@ def main():
     application.add_handler(CommandHandler("cancel", cancel))
     application.add_handler(CallbackQueryHandler(admin_callback, pattern="^adm:"))
 
-    # group=0 — обычная обработка (админ)
     application.add_handler(MessageHandler(filters.TEXT & ~filters.COMMAND, text_handler), group=0)
-    # group=1 — параллельно ставим удаление любых не-команд
     application.add_handler(MessageHandler(
         filters.ALL & ~filters.COMMAND & ~filters.StatusUpdate.ALL,
         echo_handler
     ), group=1)
 
-    # Рассылка в 22:00 УБРАНА
-    logging.info("Бот запущен (без рассылки в 22:00)")
+    logging.info("Бот запущен (без судного дня и без рассылки 22:00)")
     application.run_polling()
 
 if __name__ == "__main__":
