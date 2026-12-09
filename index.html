@@ -55,7 +55,6 @@
             -webkit-backdrop-filter: blur(24px) saturate(180%);
             border-bottom: 0.5px solid rgba(255,255,255,0.06);
         }
-        /* Плавное появление заголовка */
         .header h1 {
             font-size: 36px; font-weight: 800; margin: 0;
             letter-spacing: -1.6px; line-height: 1.05;
@@ -69,7 +68,6 @@
             to { opacity: 1; transform: translateY(0); }
         }
 
-        /* «Сейчас/Далее» в шапке */
         .now-line {
             margin-top: 8px;
             font-size: 14px;
@@ -90,7 +88,6 @@
         }
         .dates span { display: block; }
 
-        /* «До сессии» */
         .session {
             margin-top: 10px;
             display: inline-flex; align-items: center; gap: 6px;
@@ -140,7 +137,6 @@
             letter-spacing: 0.5px; color: var(--text2); margin-bottom: 8px;
             display: flex; align-items: center; gap: 8px;
         }
-        /* Пульсация точки */
         .hud-label .dot {
             width: 8px; height: 8px; border-radius: 50%;
             background: var(--text3);
@@ -166,7 +162,6 @@
             white-space: nowrap; line-height: 1;
         }
         .hud.active .hud-timer { color: var(--green); }
-        /* Анимация подпрыгивания цифр */
         .tick { animation: tick 0.3s var(--ease); }
         @keyframes tick {
             0% { transform: scale(1); }
@@ -174,7 +169,6 @@
             100% { transform: scale(1); }
         }
 
-        /* Прогресс-бар */
         .progress-wrap {
             margin-top: 14px;
             height: 4px;
@@ -225,11 +219,8 @@
         .day-btn.active { background: rgba(255,255,255,0.1); color: var(--text); }
         .day-btn span { font-size: 13px; font-weight: 500; margin-left: 6px; opacity: 0.5; }
 
-        /* ==== СПИСОК (для свайпа) ==== */
-        .swipe-wrap {
-            overflow: hidden;
-            position: relative;
-        }
+        /* ==== СПИСОК ==== */
+        .swipe-wrap { overflow: hidden; position: relative; }
         .list {
             display: flex; flex-direction: column; gap: 12px;
             transition: transform 0.35s var(--ease);
@@ -418,7 +409,6 @@
             return new Date(n.getTime() + n.getTimezoneOffset() * 60000 + 7 * 3600000);
         }
 
-        // Сессия: 22 декабря
         const SESSION_DATE = new Date('2026-12-22T00:00:00+07:00');
         function daysToSession() {
             const now = nowNSK();
@@ -444,7 +434,6 @@
             '<span>' + label(0) + '</span>' +
             '<span>' + label(1) + '</span>';
 
-        // Сессия
         (function updateSession() {
             const days = daysToSession();
             const el = document.getElementById('session');
@@ -518,7 +507,6 @@
             pairs.forEach((p, i) => {
                 const card = document.createElement('div');
                 card.className = 'card';
-                // Каскад: 60 мс между карточками
                 card.style.animationDelay = (i * 60) + 'ms';
                 const parts = p.subject.split(',');
                 const subject = parts[0].trim();
@@ -543,7 +531,6 @@
             highlight();
         }
 
-        let lastTimerText = '';
         function setTimer(txt) {
             const el = document.getElementById('hud-time');
             if (el.textContent !== txt) {
@@ -560,12 +547,11 @@
             const lbl = document.getElementById('hud-label');
             const title = document.getElementById('hud-title');
             const sub = document.getElementById('hud-sub');
-            const timeEl = document.getElementById('hud-time');
             const bar = document.getElementById('progressBar');
             const nowLine = document.getElementById('nowLine');
 
             hud.classList.remove('active');
-            timeEl.textContent = '';
+            document.getElementById('hud-time').textContent = '';
             bar.style.width = '0%';
             nowLine.innerHTML = '';
 
@@ -574,7 +560,6 @@
                 lbl.textContent = 'СВОБОДА';
                 title.textContent = 'Пар нет';
                 sub.textContent = 'Отдыхай';
-                nowLine.innerHTML = 'Пар нет';
                 return;
             }
             if (day === 'tomorrow') {
@@ -620,9 +605,9 @@
                 nowLine.innerHTML = 'Следующая: <strong>' + nxt.subject.split(',')[0] + '</strong> · в ' + nxt.start;
             } else {
                 lbl.textContent = 'ЗАВЕРШЕНО';
-                title.textContent = 'На сегодня всё';
-                sub.textContent = 'До завтра!';
-                nowLine.innerHTML = 'На сегодня всё';
+                title.textContent = 'Пар больше нет';
+                sub.textContent = 'Отдыхай';
+                // nowLine остаётся пустым — как просили
             }
         }
 
@@ -645,41 +630,4 @@
             render(); updateHUD();
         }
 
-        // ==== Горизонтальный свайп ====
-        let touchX = 0, touchY = 0, startX = 0, dragging = false;
-        const listEl = document.getElementById('list');
-        document.getElementById('swipeWrap').addEventListener('touchstart', (e) => {
-            touchX = e.touches[0].clientX;
-            touchY = e.touches[0].clientY;
-            startX = touchX;
-            dragging = true;
-            listEl.style.transition = 'none';
-        }, { passive: true });
-        document.getElementById('swipeWrap').addEventListener('touchmove', (e) => {
-            if (!dragging) return;
-            const dx = e.touches[0].clientX - startX;
-            const dy = e.touches[0].clientY - touchY;
-            if (Math.abs(dx) > Math.abs(dy) && Math.abs(dx) > 10) {
-                listEl.style.transform = 'translateX(' + (dx * 0.4) + 'px)';
-            }
-        }, { passive: true });
-        document.getElementById('swipeWrap').addEventListener('touchend', (e) => {
-            if (!dragging) return;
-            dragging = false;
-            const dx = (e.changedTouches[0].clientX - startX);
-            listEl.style.transition = 'transform 0.3s cubic-bezier(0.16, 1, 0.3, 1)';
-            listEl.style.transform = 'translateX(0)';
-            if (dx > 60 && day === 'tomorrow') {
-                switchDay('today');
-            } else if (dx < -60 && day === 'today') {
-                switchDay('tomorrow');
-            }
-        });
-
-        setInterval(() => { updateHUD(); highlight(); }, 1000);
-        document.addEventListener('visibilitychange', () => { if (!document.hidden) { updateHUD(); highlight(); } });
-
-        load();
-    </script>
-</body>
-</html>
+        // Свайп между днями
