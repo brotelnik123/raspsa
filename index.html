@@ -18,11 +18,9 @@
             --text-main: #FFFFFF;
             --text-muted: #9A9AA4;
             --accent-green: #30D158;
-            --accent-blue: #0A84FF;
             --accent-glow: rgba(48, 209, 88, 0.3);
             --radius-xl: 32px;
             --radius-lg: 24px;
-            --radius-sm: 12px;
             --font-main: -apple-system, BlinkMacSystemFont, "SF Pro Display", "Inter", sans-serif;
             --font-mono: "SF Mono", "Roboto Mono", monospace;
             --ease: cubic-bezier(0.16, 1, 0.3, 1);
@@ -141,64 +139,41 @@
             border-color: var(--text-main); box-shadow: 0 4px 15px rgba(255,255,255,0.1);
         }
 
-        /* НОВЫЙ ПЕРЕКЛЮЧАТЕЛЬ ДНЕЙ */
+        /* ПЕРЕКЛЮЧАТЕЛЬ ДНЕЙ */
         .days-toggle {
-            display: flex; 
-            background: rgba(255, 255, 255, 0.04);
-            border: 1px solid var(--surface-border); 
-            border-radius: 16px; 
-            padding: 4px;
+            display: flex; background: rgba(255, 255, 255, 0.04);
+            border: 1px solid var(--surface-border); border-radius: 16px; padding: 4px;
         }
         .day-btn {
-            flex: 1; 
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            gap: 8px;
-            padding: 12px; 
-            border: none; 
-            background: transparent;
-            color: var(--text-muted); 
-            font-size: 15px; 
-            font-weight: 600;
-            border-radius: 12px; 
-            cursor: pointer; 
-            transition: all 0.3s var(--ease);
+            flex: 1; display: flex; align-items: center; justify-content: center; gap: 8px;
+            padding: 12px; border: none; background: transparent;
+            color: var(--text-muted); font-size: 15px; font-weight: 600;
+            border-radius: 12px; cursor: pointer; transition: all 0.3s var(--ease);
         }
         .day-btn.active {
-            background: rgba(255, 255, 255, 0.1); 
-            color: var(--text-main);
+            background: rgba(255, 255, 255, 0.1); color: var(--text-main);
             box-shadow: 0 2px 8px rgba(0,0,0,0.2);
         }
 
         .day-badge {
-            font-size: 11px;
-            font-weight: 800;
-            text-transform: uppercase;
-            background: rgba(255, 255, 255, 0.08);
-            color: var(--text-muted);
-            padding: 2px 6px;
-            border-radius: 6px;
-            letter-spacing: 0.5px;
+            font-size: 11px; font-weight: 800; text-transform: uppercase;
+            background: rgba(255, 255, 255, 0.08); color: var(--text-muted);
+            padding: 2px 6px; border-radius: 6px; letter-spacing: 0.5px;
             transition: all 0.3s;
         }
         .day-btn.active .day-badge {
-            background: var(--accent-blue);
-            color: #FFF;
-            box-shadow: 0 0 10px rgba(10, 132, 255, 0.4);
+            background: var(--accent-green); color: #000; /* Зелёный бейдж как акцент */
+            box-shadow: 0 0 10px rgba(48, 209, 88, 0.4);
         }
 
         /* ==== СПИСОК КАРТОЧЕК ==== */
         .schedule-list { padding: 0 20px; display: flex; flex-direction: column; gap: 16px; }
 
         .lesson-card {
-            background: var(--surface);
-            backdrop-filter: blur(20px);
+            background: var(--surface); backdrop-filter: blur(20px);
             border: 1px solid var(--surface-border);
-            border-radius: var(--radius-lg);
-            padding: 20px;
-            position: relative;
-            transition: all 0.4s var(--ease);
+            border-radius: var(--radius-lg); padding: 20px;
+            position: relative; transition: all 0.4s var(--ease);
             animation: cardFadeIn 0.5s var(--ease) backwards;
         }
         @keyframes cardFadeIn {
@@ -239,8 +214,8 @@
         }
         .half-item { display: flex; flex-direction: column; gap: 4px; }
         .half-label { font-size: 11px; font-weight: 700; text-transform: uppercase; color: var(--text-muted); }
-        /* ИЗМЕНЕНО: Полупары теперь цвета обычного текста (text-main) */
-        .half-time { font-size: 14px; font-weight: 600; color: var(--text-main); font-family: var(--font-mono); }
+        /* ИСПРАВЛЕНО: Полупары цвета обычного текста (text-muted), без синего */
+        .half-time { font-size: 14px; font-weight: 600; color: var(--text-muted); font-family: var(--font-mono); }
 
         .empty-state {
             text-align: center; padding: 40px 20px; background: var(--surface);
@@ -317,7 +292,6 @@
         const tg = window.Telegram?.WebApp;
         if (tg) { tg.ready(); tg.expand(); if (tg.setHeaderColor) tg.setHeaderColor('#08080C'); }
 
-        // Новогодний режим
         (function() {
             const now = new Date();
             const m = now.getMonth(), d = now.getDate();
@@ -346,7 +320,6 @@
         const WD_SHORT = ['Вс','Пн','Вт','Ср','Чт','Пт','Сб'];
         const MONTHS = ['янв','фев','мар','апр','мая','июн','июл','авг','сен','окт','ноя','дек'];
 
-        // Установка даты и бейджей дней
         document.getElementById('date-badge').textContent = nowNSK().getDate() + ' ' + MONTHS[nowNSK().getMonth()];
         
         const todayIdx = nowNSK().getDay();
