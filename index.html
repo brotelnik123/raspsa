@@ -9,7 +9,6 @@
     <script src="https://telegram.org/js/telegram-web-app.js"></script>
     <style>
         :root {
-            /* Новая глубокая палитра */
             --bg: #08080C;
             --bg-gradient: radial-gradient(circle at 15% 10%, rgba(62, 102, 255, 0.15), transparent 40%),
                            radial-gradient(circle at 85% 90%, rgba(48, 209, 88, 0.12), transparent 45%),
@@ -19,6 +18,7 @@
             --text-main: #FFFFFF;
             --text-muted: #9A9AA4;
             --accent-green: #30D158;
+            --accent-blue: #0A84FF;
             --accent-glow: rgba(48, 209, 88, 0.3);
             --radius-xl: 32px;
             --radius-lg: 24px;
@@ -141,18 +141,51 @@
             border-color: var(--text-main); box-shadow: 0 4px 15px rgba(255,255,255,0.1);
         }
 
+        /* НОВЫЙ ПЕРЕКЛЮЧАТЕЛЬ ДНЕЙ */
         .days-toggle {
-            display: flex; background: rgba(255, 255, 255, 0.04);
-            border: 1px solid var(--surface-border); border-radius: 16px; padding: 4px;
+            display: flex; 
+            background: rgba(255, 255, 255, 0.04);
+            border: 1px solid var(--surface-border); 
+            border-radius: 16px; 
+            padding: 4px;
         }
         .day-btn {
-            flex: 1; padding: 12px; border: none; background: transparent;
-            color: var(--text-muted); font-size: 15px; font-weight: 600;
-            border-radius: 12px; cursor: pointer; transition: all 0.3s var(--ease);
+            flex: 1; 
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+            padding: 12px; 
+            border: none; 
+            background: transparent;
+            color: var(--text-muted); 
+            font-size: 15px; 
+            font-weight: 600;
+            border-radius: 12px; 
+            cursor: pointer; 
+            transition: all 0.3s var(--ease);
         }
         .day-btn.active {
-            background: rgba(255, 255, 255, 0.1); color: var(--text-main);
+            background: rgba(255, 255, 255, 0.1); 
+            color: var(--text-main);
             box-shadow: 0 2px 8px rgba(0,0,0,0.2);
+        }
+
+        .day-badge {
+            font-size: 11px;
+            font-weight: 800;
+            text-transform: uppercase;
+            background: rgba(255, 255, 255, 0.08);
+            color: var(--text-muted);
+            padding: 2px 6px;
+            border-radius: 6px;
+            letter-spacing: 0.5px;
+            transition: all 0.3s;
+        }
+        .day-btn.active .day-badge {
+            background: var(--accent-blue);
+            color: #FFF;
+            box-shadow: 0 0 10px rgba(10, 132, 255, 0.4);
         }
 
         /* ==== СПИСОК КАРТОЧЕК ==== */
@@ -206,7 +239,8 @@
         }
         .half-item { display: flex; flex-direction: column; gap: 4px; }
         .half-label { font-size: 11px; font-weight: 700; text-transform: uppercase; color: var(--text-muted); }
-        .half-time { font-size: 14px; font-weight: 600; color: #0A84FF; font-family: var(--font-mono); }
+        /* ИЗМЕНЕНО: Полупары теперь цвета обычного текста (text-main) */
+        .half-time { font-size: 14px; font-weight: 600; color: var(--text-main); font-family: var(--font-mono); }
 
         .empty-state {
             text-align: center; padding: 40px 20px; background: var(--surface);
@@ -238,6 +272,7 @@
         body.ny-mode .hud.is-active .hud-timer, body.ny-mode .hud.is-active .hud-dot { color: var(--gold); }
         body.ny-mode .hud.is-active .hud-dot { background: var(--gold); box-shadow: 0 0 10px var(--gold); }
         body.ny-mode .hud-progress-bar { background: var(--gold); box-shadow: 0 0 10px var(--gold); }
+        body.ny-mode .day-btn.active .day-badge { background: var(--gold); box-shadow: 0 0 10px rgba(255,215,0,0.4); color: #000; }
     </style>
 </head>
 <body>
@@ -267,8 +302,12 @@
     <div class="controls">
         <div class="groups-scroll" id="groups-scroll"></div>
         <div class="days-toggle">
-            <button class="day-btn active" data-day="today" id="btnToday" onclick="switchDay('today')">Сегодня</button>
-            <button class="day-btn" data-day="tomorrow" id="btnTomorrow" onclick="switchDay('tomorrow')">Завтра</button>
+            <button class="day-btn active" data-day="today" id="btnToday" onclick="switchDay('today')">
+                Сегодня <span class="day-badge" id="badge-today"></span>
+            </button>
+            <button class="day-btn" data-day="tomorrow" id="btnTomorrow" onclick="switchDay('tomorrow')">
+                Завтра <span class="day-badge" id="badge-tomorrow"></span>
+            </button>
         </div>
     </div>
 
@@ -304,12 +343,18 @@
 
         let schedule = {}, currentGroup = null, currentDay = 'today', activeCards = [];
         const WEEKDAYS = ['Понедельник','Вторник','Среда','Четверг','Пятница','Суббота','Воскресенье'];
+        const WD_SHORT = ['Вс','Пн','Вт','Ср','Чт','Пт','Сб'];
         const MONTHS = ['янв','фев','мар','апр','мая','июн','июл','авг','сен','окт','ноя','дек'];
 
+        // Установка даты и бейджей дней
         document.getElementById('date-badge').textContent = nowNSK().getDate() + ' ' + MONTHS[nowNSK().getMonth()];
-
-        document.getElementById('btnToday').textContent = 'Сегодня';
-        document.getElementById('btnTomorrow').textContent = 'Завтра';
+        
+        const todayIdx = nowNSK().getDay();
+        document.getElementById('badge-today').textContent = WD_SHORT[todayIdx];
+        
+        const tmr = new Date(nowNSK()); tmr.setDate(tmr.getDate() + 1);
+        const tmrIdx = tmr.getDay();
+        document.getElementById('badge-tomorrow').textContent = WD_SHORT[tmrIdx];
 
         async function load() {
             const container = document.getElementById('schedule-list');
