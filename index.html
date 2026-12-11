@@ -139,7 +139,6 @@
             border-color: var(--text-main); box-shadow: 0 4px 15px rgba(255,255,255,0.1);
         }
 
-        /* ПЕРЕКЛЮЧАТЕЛЬ ДНЕЙ */
         .days-toggle {
             display: flex; background: rgba(255, 255, 255, 0.04);
             border: 1px solid var(--surface-border); border-radius: 16px; padding: 4px;
@@ -162,7 +161,7 @@
             transition: all 0.3s;
         }
         .day-btn.active .day-badge {
-            background: var(--accent-green); color: #000; /* Зелёный бейдж как акцент */
+            background: var(--accent-green); color: #000;
             box-shadow: 0 0 10px rgba(48, 209, 88, 0.4);
         }
 
@@ -214,7 +213,6 @@
         }
         .half-item { display: flex; flex-direction: column; gap: 4px; }
         .half-label { font-size: 11px; font-weight: 700; text-transform: uppercase; color: var(--text-muted); }
-        /* ИСПРАВЛЕНО: Полупары цвета обычного текста (text-muted), без синего */
         .half-time { font-size: 14px; font-weight: 600; color: var(--text-muted); font-family: var(--font-mono); }
 
         .empty-state {
@@ -491,6 +489,7 @@
                 lbl.textContent = 'ИДЁТ ПАРА';
                 title.textContent = current.subject.split(',')[0];
                 sub.textContent = current.room;
+                // Формат с секундами (мм:сс)
                 timer.textContent = `${m}:${String(s).padStart(2, '0')}`;
                 
                 const start = parseTime(current.start);
