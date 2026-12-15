@@ -5,7 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
     <meta name="theme-color" content="#000000">
     <title>Расписание</title>
-    <link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>📅</text></svg>">
+    <link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>🎄</text></svg>">
     <script src="https://telegram.org/js/telegram-web-app.js"></script>
     <style>
         :root {
@@ -236,16 +236,148 @@
         .sk-line.w-50 { width: 50%; height: 14px; margin-bottom: 0; }
         @keyframes shimmer { 0% { background-position: 200% 0; } 100% { background-position: -200% 0; } }
 
-        /* ==== НОВОГОДНИЙ РЕЖИМ ==== */
-        body.ny-mode { --bg: #04100a; --surface: rgba(18,36,28,0.7); --green: #2ecc71; --gold: #ffd60a; }
-        body.ny-mode .header h1::after { content: ' 🎄'; }
-        body.ny-mode .group-btn.active { background: var(--gold); color: #000; border-color: var(--gold); }
-        body.ny-mode .hud.is-active { border-color: rgba(255,215,0,0.4); }
-        body.ny-mode .hud.is-active::before { background: radial-gradient(circle at 50% 0%, rgba(255,215,0,0.15), transparent 70%); }
-        body.ny-mode .hud.is-active .hud-timer, body.ny-mode .hud.is-active .hud-dot { color: var(--gold); }
-        body.ny-mode .hud.is-active .hud-dot { background: var(--gold); box-shadow: 0 0 10px var(--gold); }
-        body.ny-mode .hud-progress-bar { background: var(--gold); box-shadow: 0 0 10px var(--gold); }
-        body.ny-mode .day-btn.active .day-badge { background: var(--gold); box-shadow: 0 0 10px rgba(255,215,0,0.4); color: #000; }
+        /* =========================================================
+           НОВОГОДНИЙ РЕЖИМ (15.12 – 15.01) — УЛУЧШЕННЫЙ
+           ========================================================= */
+        body.ny-mode {
+            --bg: #03100a;
+            --bg-gradient:
+                radial-gradient(ellipse 70% 50% at 50% -10%, rgba(30, 120, 70, 0.45), transparent 60%),
+                radial-gradient(ellipse 60% 40% at 100% 100%, rgba(120, 20, 30, 0.35), transparent 60%),
+                radial-gradient(ellipse 40% 30% at 0% 100%, rgba(255, 200, 60, 0.10), transparent 60%),
+                #03100a;
+            --surface: rgba(16, 36, 26, 0.72);
+            --surface-border: rgba(255, 215, 0, 0.14);
+            --text-main: #F4FFF7;
+            --text-muted: #8FB8A2;
+            --accent-green: #34D399;
+            --accent-glow: rgba(255, 215, 0, 0.28);
+        }
+        /* Заголовок с ёлкой и золотым градиентом */
+        body.ny-mode .header {
+            background: rgba(3, 16, 10, 0.78);
+            border-bottom: 0.5px solid rgba(255, 215, 0, 0.18);
+        }
+        body.ny-mode .header h1 {
+            background: linear-gradient(180deg, #FFE98A 0%, #C9A227 100%);
+            -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+            background-clip: text;
+        }
+        body.ny-mode .header h1::after { content: ' 🎄'; -webkit-text-fill-color: initial; }
+
+        body.ny-mode .date-badge {
+            background: rgba(255, 215, 0, 0.10);
+            border-color: rgba(255, 215, 0, 0.25);
+            color: #FFD60A;
+        }
+
+        /* Снег */
+        body.ny-mode::before {
+            content: '';
+            position: fixed; inset: 0; z-index: 0;
+            pointer-events: none;
+            background-image:
+                radial-gradient(1.6px 1.6px at 12% 22%, rgba(255,255,255,0.75), transparent 60%),
+                radial-gradient(1.2px 1.2px at 68% 58%, rgba(255,255,255,0.55), transparent 60%),
+                radial-gradient(2px 2px at 38% 78%, rgba(255,255,255,0.70), transparent 60%),
+                radial-gradient(1px 1px at 86% 18%, rgba(255,255,255,0.45), transparent 60%),
+                radial-gradient(1.5px 1.5px at 8% 68%, rgba(255,255,255,0.55), transparent 60%),
+                radial-gradient(1px 1px at 54% 12%, rgba(255,255,255,0.60), transparent 60%),
+                radial-gradient(2px 2px at 92% 86%, rgba(255,255,255,0.50), transparent 60%),
+                radial-gradient(1.2px 1.2px at 28% 44%, rgba(255,255,255,0.50), transparent 60%);
+            background-size: 100% 100%;
+            animation: nySnow 22s linear infinite;
+            opacity: 0.7;
+        }
+        @keyframes nySnow {
+            0%   { background-position: 0 0; }
+            100% { background-position: 0 100vh; }
+        }
+        /* Второй слой снега — медленнее и мельче, для глубины */
+        body.ny-mode::after {
+            content: '';
+            position: fixed; inset: 0; z-index: 0;
+            pointer-events: none;
+            background-image:
+                radial-gradient(1px 1px at 22% 70%, rgba(255,255,255,0.35), transparent 60%),
+                radial-gradient(1px 1px at 78% 30%, rgba(255,255,255,0.30), transparent 60%),
+                radial-gradient(1.2px 1.2px at 48% 52%, rgba(255,255,255,0.30), transparent 60%),
+                radial-gradient(1px 1px at 92% 62%, rgba(255,255,255,0.35), transparent 60%);
+            background-size: 100% 100%;
+            animation: nySnow 36s linear infinite;
+            opacity: 0.5;
+        }
+        body.ny-mode .header,
+        body.ny-mode .hud,
+        body.ny-mode .controls,
+        body.ny-mode .schedule-list { position: relative; z-index: 1; }
+
+        /* HUD — тёплое золотое свечение */
+        body.ny-mode .hud {
+            border-color: rgba(255, 215, 0, 0.18);
+        }
+        body.ny-mode .hud.is-active {
+            border-color: rgba(255, 215, 0, 0.45);
+            box-shadow: 0 10px 40px rgba(255, 215, 0, 0.18);
+        }
+        body.ny-mode .hud.is-active::before {
+            background: radial-gradient(circle at 50% 0%, rgba(255, 215, 0, 0.22), transparent 70%);
+        }
+        body.ny-mode .hud.is-active .hud-dot {
+            background: #FFD60A; box-shadow: 0 0 12px #FFD60A;
+        }
+        body.ny-mode .hud.is-active .hud-label { color: #FFD60A; }
+        body.ny-mode .hud.is-active .hud-timer { color: #FFD60A; }
+        body.ny-mode .hud-progress-bar {
+            background: linear-gradient(90deg, #FFD60A, #FFAA00);
+            box-shadow: 0 0 12px rgba(255, 215, 0, 0.6);
+        }
+
+        /* Кнопки групп — активная золотая */
+        body.ny-mode .group-btn {
+            border-color: rgba(255, 215, 0, 0.10);
+        }
+        body.ny-mode .group-btn.active {
+            background: linear-gradient(180deg, #FFE98A 0%, #FFB800 100%);
+            color: #1a1200;
+            border-color: transparent;
+            box-shadow: 0 4px 20px rgba(255, 215, 0, 0.35);
+        }
+
+        /* Переключатель дней — золотой бейдж */
+        body.ny-mode .days-toggle {
+            border-color: rgba(255, 215, 0, 0.14);
+            background: rgba(255, 215, 0, 0.04);
+        }
+        body.ny-mode .day-btn.active {
+            background: rgba(255, 215, 0, 0.12);
+        }
+        body.ny-mode .day-btn.active .day-badge {
+            background: #FFD60A; color: #1a1200;
+            box-shadow: 0 0 12px rgba(255, 215, 0, 0.5);
+        }
+
+        /* Карточки — стекло с тёплой рамкой */
+        body.ny-mode .lesson-card {
+            border-color: rgba(255, 215, 0, 0.10);
+            box-shadow: 0 4px 24px rgba(0, 0, 0, 0.35), inset 0 1px 0 rgba(255, 255, 255, 0.04);
+        }
+        body.ny-mode .lesson-card.current {
+            border-color: rgba(255, 215, 0, 0.45);
+            background: linear-gradient(180deg, rgba(255, 215, 0, 0.10) 0%, rgba(52, 211, 153, 0.03) 100%);
+            box-shadow: 0 0 36px rgba(255, 215, 0, 0.22);
+        }
+        body.ny-mode .time-start { color: #F4FFF7; }
+        body.ny-mode .lesson-card.current .time-start { color: #FFD60A; }
+        body.ny-mode .badge {
+            background: rgba(255, 215, 0, 0.08);
+            color: #D8C06A;
+        }
+
+        /* Скелетон в новогодней палитре */
+        body.ny-mode .sk-line {
+            background-image: linear-gradient(90deg, rgba(255,215,0,0.03) 25%, rgba(255,215,0,0.10) 50%, rgba(255,215,0,0.03) 75%);
+        }
     </style>
 </head>
 <body>
@@ -288,14 +420,18 @@
 
     <script>
         const tg = window.Telegram?.WebApp;
-        if (tg) { tg.ready(); tg.expand(); if (tg.setHeaderColor) tg.setHeaderColor('#08080C'); }
+        if (tg) { tg.ready(); tg.expand(); if (tg.setHeaderColor) tg.setHeaderColor('#03100a'); }
 
+        // Новогодний режим: 15 декабря – 15 января
         (function() {
             const now = new Date();
             const m = now.getMonth(), d = now.getDate();
             if ((m === 11 && d >= 15) || (m === 0 && d <= 15)) {
                 document.body.classList.add('ny-mode');
                 document.title = '🎄 Расписание';
+                if (tg && tg.setHeaderColor) tg.setHeaderColor('#03100a');
+            } else {
+                if (tg && tg.setHeaderColor) tg.setHeaderColor('#08080C');
             }
         })();
 
@@ -489,7 +625,6 @@
                 lbl.textContent = 'ИДЁТ ПАРА';
                 title.textContent = current.subject.split(',')[0];
                 sub.textContent = current.room;
-                // Формат с секундами (мм:сс)
                 timer.textContent = `${m}:${String(s).padStart(2, '0')}`;
                 
                 const start = parseTime(current.start);
